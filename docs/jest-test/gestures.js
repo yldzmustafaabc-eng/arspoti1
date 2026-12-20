@@ -40,7 +40,7 @@ export const DEFAULTS = {
   // 7 ses
   palmDot: 0.55, volHoldMs: 250, volStepFracH: 0.05, volStepPalm: 0.35,
   // 8 kapıyı kapatma
-  pullRatio: 1.4, pullWindowMs: 650, pullMaxDyPalm: 0.6,
+  pullEnabled: false, pullRatio: 1.4, pullWindowMs: 650, pullMaxDyPalm: 0.6,
   // genel
   globalLockMs: 450, lostMs: 250,
 };
@@ -306,7 +306,7 @@ export class GestureEngine {
     }
 
     // ---------- 8. KAPIYI KAPATMA ----------
-    if (unlocked && !fired.length && f.pose === 'FIST') {
+    if (c.pullEnabled && unlocked && !fired.length && f.pose === 'FIST') {
       for (const h of this.hist) {
         if (t - h.t > c.pullWindowMs) continue;
         if (h.pose !== 'FIST') continue;

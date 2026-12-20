@@ -293,7 +293,7 @@ function ipucuGuncelle() {
   if (arDurum === 'KILITLI') ipucu('🔑 Elini göster ve anahtarı çevir');
   else if (arDurum === 'ACILIYOR') ipucu('Kapı açılıyor…');
   else if (arDurum === 'KAPANIYOR') ipucu('Kapı kapanıyor…');
-  else ipucu(disarida ? '🚪 Kapıdan içeri yürü' : '👉 Kaydır · 🚀 Fırlat · 💚 Çift dokun · 🚪 Çekip kapat');
+  else ipucu(disarida ? '🚪 Kapıdan içeri yürü' : '👉 Kaydır · 🚀 Fırlat · ✊ Durdur · 💚 Çift dokun');
 }
 function portalYerlestir() {
   const kam = aktifKamera();
@@ -372,7 +372,7 @@ function jestGeldi(ev) {
     }
     case 'VOL_UP': oynatici.ses(+10); titres(15); return;
     case 'VOL_DOWN': oynatici.ses(-10); titres(15); return;
-    case 'PULL_CLOSE': sistemiKapat(); ad = 'Kapı kapandı'; titres(120); break;
+    case 'PULL_CLOSE': return; // kapıyı kapatma jesti kullanılmıyor
     case 'KEY_TURN': return;
   }
   bildir(ikon, ad); titres(40);
@@ -667,13 +667,13 @@ function onizlemeBaslat() {
   const j = (id, x, y) => jestGeldi({ ...GESTURES[id], id, t: performance.now(), x, y });
   btn('🔑 Anahtar', () => j('KEY_TURN')); btn('👈', () => j('SWIPE_LEFT')); btn('👉', () => j('SWIPE_RIGHT'));
   btn('🚀 Çal', () => j('THROW')); btn('✊ Durdur', () => j('GRAB_LIFT')); btn('💚 Çift dokun', () => j('DOUBLE_TAP', 0.5, 0.5));
-  btn('👎', () => j('THUMB_DOWN', 0.5, 0.5)); btn('🔊', () => j('VOL_UP')); btn('🔉', () => j('VOL_DOWN')); btn('🚪 Kapat', () => j('PULL_CLOSE'));
+  btn('👎', () => j('THUMB_DOWN', 0.5, 0.5)); btn('🔊', () => j('VOL_UP')); btn('🔉', () => j('VOL_DOWN'));
   btn('⬆ İçeri yürü', () => { if (portal.visible) hedefPos = portal.localToWorld(new THREE.Vector3(0, 1.55, -0.9)); });
   btn('⬇ Dışarı çık', () => { if (portal.visible) hedefPos = portal.localToWorld(new THREE.Vector3(0, 1.55, 1.6)); });
   $('hud').appendChild(bar);
   addEventListener('keydown', (e) => {
     tuslar.add(e.key.toLowerCase());
-    const map = { '1': 'KEY_TURN', 'arrowright': 'SWIPE_RIGHT', 'arrowleft': 'SWIPE_LEFT', 'arrowup': 'THROW', 'arrowdown': 'GRAB_LIFT', 'l': 'DOUBLE_TAP', 'k': 'THUMB_DOWN', '+': 'VOL_UP', '=': 'VOL_UP', '-': 'VOL_DOWN', 'c': 'PULL_CLOSE' };
+    const map = { '1': 'KEY_TURN', 'arrowright': 'SWIPE_RIGHT', 'arrowleft': 'SWIPE_LEFT', 'arrowup': 'THROW', 'arrowdown': 'GRAB_LIFT', 'l': 'DOUBLE_TAP', 'k': 'THUMB_DOWN', '+': 'VOL_UP', '=': 'VOL_UP', '-': 'VOL_DOWN' };
     const id = map[e.key.toLowerCase()]; if (id) j(id, 0.5, 0.5);
   });
   addEventListener('keyup', (e) => tuslar.delete(e.key.toLowerCase()));

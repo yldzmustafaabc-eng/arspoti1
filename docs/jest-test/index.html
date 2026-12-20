@@ -84,14 +84,14 @@
   <div class="not">Avucunu yukarı çevirdiğinde üstte "aşağı" yazıyorsa bunu aç.</div>
   <label><input type="checkbox" id="onKamera"> Ön kamerayı kullan (bilgisayarda test için)</label>
   <label><input type="checkbox" id="kilitModu" checked> Kilit modu (önce anahtarla açılsın)</label>
-  <div class="not">Açıkken anahtar jesti gelmeden diğer jestler çalışmaz, kapıyı kapatınca tekrar kilitlenir.</div>
+  <div class="not">Açıkken anahtar jesti gelmeden diğer jestler çalışmaz.</div>
   <label><input type="checkbox" id="debugAc"> Ölçüm değerlerini göster</label>
   <button class="kapat" id="panelKapat">Tamam</button>
 </div>
 
 <div id="giris">
   <h1>🎧 AR Spotify · Jest Testi</h1>
-  <p>Telefonu bir elinle tut, diğer elini arka kameranın önüne getir. Sekiz jestin her biri algılandığında ekranda belirecek ve soldaki listede yeşil yanacak.</p>
+  <p>Telefonu bir elinle tut, diğer elini arka kameranın önüne getir. Yedi jestin her biri algılandığında ekranda belirecek ve soldaki listede yeşil yanacak.</p>
   <p style="font-size:13px">İlk açılışta el takip modeli indirilir (birkaç MB), biraz sürebilir.</p>
   <button id="basla">Kamerayı başlat</button>
   <div id="hata"></div>
@@ -116,8 +116,8 @@ const ayar = {
 };
 
 // ---- jest listesi arayüzü ----
-const SIRA = [['KEY_TURN'], ['SWIPE_RIGHT', 'SWIPE_LEFT'], ['THROW'], ['GRAB_LIFT'], ['DOUBLE_TAP'], ['THUMB_DOWN'], ['VOL_UP', 'VOL_DOWN'], ['PULL_CLOSE']];
-const ADLAR = ['Anahtar → aç', 'Kaydır → seç', 'Fırlat → çal', 'Yakala-kaldır → durdur', 'Çift dokun → favori', 'Başparmak aşağı → favoriden çık', 'Avuç ↑↓ → ses', 'Kapıyı kapat → kapat'];
+const SIRA = [['KEY_TURN'], ['SWIPE_RIGHT', 'SWIPE_LEFT'], ['THROW'], ['GRAB_LIFT'], ['DOUBLE_TAP'], ['THUMB_DOWN'], ['VOL_UP', 'VOL_DOWN']];
+const ADLAR = ['Anahtar → aç', 'Kaydır → seç', 'Fırlat → çal', 'Yakala-kaldır → durdur', 'Çift dokun → favori', 'Başparmak aşağı → favoriden çık', 'Avuç ↑↓ → ses'];
 const sayac = {}; const satirlar = {};
 SIRA.forEach((ids, i) => {
   const d = document.createElement('div'); d.className = 'satir';

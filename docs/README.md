@@ -24,7 +24,6 @@ Mekân tasarımı dersi için AR projesi: telefonla yere yerleştirilen bir kap�
 | 5 | Çift dokunma | Favorile (3D kalp) |
 | 6 | Başparmak aşağı (1 sn) | Favoriden çıkar |
 | 7 | Avuç yukarı / aşağı | Sesi aç / kıs |
-| 8 | Kapıyı kapatır gibi kendine çekme | Deneyimi kapat |
 
 ## Teknik
 
