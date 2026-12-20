@@ -7,6 +7,7 @@ Mekân tasarımı dersi için AR projesi: telefonla yere yerleştirilen bir kap�
 | Yol | İçerik |
 |---|---|
 | `index.html` | Giriş sayfası |
+| `ar/` | AR deneyimi (`index.html`, `app.js`): portal, oda, havada süzülen ekranlar, 3D kalp. `?onizleme=1` ile bilgisayarda AR olmadan çalışır |
 | `jest-test/` | Jest test sayfası (`index.html`) ve jest motoru (`gestures.js`) |
 | `assets/modeller/` | `muzik_odasi.glb` (oda, gerçek ölçülü, sıfır noktası kapı eşiği), `kalp_3d.glb` (favori kalbi) |
 | `assets/ekranlar/` | Havada süzülen ekranların görselleri |

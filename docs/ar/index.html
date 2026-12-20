@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#121212">
+<title>AR Müzik Odası</title>
+<style>
+  :root { --yesil:#1ED760; --kart:rgba(18,18,18,.72); --soluk:rgba(255,255,255,.62); }
+  * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html,body { margin:0; height:100%; background:#000; color:#fff; font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; overflow:hidden; }
+  canvas#sahne { position:fixed; inset:0; width:100%; height:100%; display:block; }
+  #giris { position:fixed; inset:0; z-index:30; background:#121212; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:14px; padding:28px; text-align:center; }
+  #giris h1 { margin:0; font-size:26px; }
+  #giris p { margin:0; color:var(--soluk); max-width:430px; line-height:1.5; font-size:15px; }
+  #giris ol { text-align:left; color:var(--soluk); max-width:430px; line-height:1.6; font-size:14px; padding-left:20px; margin:4px 0 0; }
+  #baslat { margin-top:10px; padding:14px 34px; border:0; border-radius:999px; background:var(--yesil); color:#000; font-size:17px; font-weight:700; }
+  #baslat:disabled { opacity:.5; }
+  #onizlemeLink { color:var(--soluk); font-size:13px; }
+  #hata { color:#ff8a8a; max-width:430px; font-size:14px; line-height:1.45; }
+  /* AR sırasında DOM katmanı */
+  #hud { position:fixed; inset:0; z-index:20; pointer-events:none; }
+  #ipucu { position:absolute; left:50%; top:calc(env(safe-area-inset-top) + 14px); transform:translateX(-50%); background:var(--kart); padding:9px 16px; border-radius:999px; font-size:15px; white-space:nowrap; max-width:94vw; overflow:hidden; text-overflow:ellipsis; }
+  #elDurum { position:absolute; left:12px; bottom:calc(env(safe-area-inset-bottom) + 14px); background:var(--kart); padding:6px 12px; border-radius:999px; font-size:13px; }
+  #cik { position:absolute; right:12px; bottom:calc(env(safe-area-inset-bottom) + 12px); pointer-events:auto; background:var(--kart); color:#fff; border:0; padding:9px 16px; border-radius:999px; font-size:14px; }
+  #debugBtn { position:absolute; right:12px; top:calc(env(safe-area-inset-top) + 64px); pointer-events:auto; background:var(--kart); color:#fff; border:0; width:34px; height:34px; border-radius:50%; font-size:15px; }
+  #bildirim { position:absolute; left:50%; top:30%; transform:translate(-50%,-50%) scale(.6); opacity:0; text-align:center; transition:opacity .2s, transform .25s cubic-bezier(.2,1.6,.4,1); }
+  #bildirim.goster { opacity:1; transform:translate(-50%,-50%) scale(1); }
+  #bildirim .ikon { font-size:54px; line-height:1; }
+  #bildirim .ad { font-size:19px; font-weight:700; margin-top:4px; text-shadow:0 2px 8px #000; }
+  #halka { position:absolute; left:50%; bottom:calc(env(safe-area-inset-bottom) + 70px); width:74px; height:74px; margin-left:-37px; display:none; }
+  #debugPanel { position:absolute; right:12px; top:calc(env(safe-area-inset-top) + 106px); background:var(--kart); border-radius:10px; padding:8px; font:11px/1.4 ui-monospace,Menlo,monospace; display:none; white-space:pre; }
+  #debugPanel canvas { display:block; width:160px; margin-top:6px; border-radius:6px; }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<canvas id="sahne"></canvas>
+
+<div id="hud">
+  <div id="ipucu">Hazırlanıyor…</div>
+  <div id="elDurum">✋ el yok</div>
+  <svg id="halka" viewBox="0 0 86 86"><circle cx="43" cy="43" r="36" fill="rgba(0,0,0,.35)" stroke="rgba(255,255,255,.3)" stroke-width="7"/><circle id="halkaDolu" cx="43" cy="43" r="36" fill="none" stroke="#1ED760" stroke-width="7" stroke-linecap="round" stroke-dasharray="226.2" stroke-dashoffset="226.2" transform="rotate(-90 43 43)"/><text id="halkaYazi" x="43" y="51" text-anchor="middle" font-size="24"></text></svg>
+  <div id="bildirim"><div class="ikon"></div><div class="ad"></div></div>
+  <button id="debugBtn" aria-label="Ölçümler">ⓘ</button>
+  <div id="debugPanel"><span id="debugYazi"></span><canvas id="debugKamera"></canvas></div>
+  <button id="cik">Çık</button>
+</div>
+
+<div id="giris">
+  <h1>🚪 AR Müzik Odası</h1>
+  <p>Android telefonda Chrome ile aç. Geniş, düz zeminli bir alanda başla.</p>
+  <ol>
+    <li>"AR'ı başlat"a bas, telefonu biraz yere doğru tut.</li>
+    <li>Elini kameraya göster ve <b>anahtarı çevir</b> 🔑 → önünde bir kapı belirir.</li>
+    <li>Kapıdan <b>içeri yürü</b>, ekranları ellerinle yönet.</li>
+    <li>Çıkmak için elini uzatıp <b>kapıyı kendine çek</b> 🚪.</li>
+  </ol>
+  <button id="baslat" disabled>Yükleniyor…</button>
+  <div id="hata"></div>
+  <a id="onizlemeLink" href="?onizleme=1">Bilgisayarda önizleme (AR olmadan)</a>
+</div>
+
+<script type="module" src="./app.js"></script>
+</body>
+</html>
