@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AR Tanı Testi</title>
+<style>
+  body { margin:0; padding:20px; background:#121212; color:#fff; font-family:system-ui,sans-serif; }
+  h1 { font-size:20px; margin:0 0 6px; }
+  p { color:rgba(255,255,255,.65); font-size:14px; margin:0 0 14px; line-height:1.45; }
+  button { display:block; width:100%; margin:8px 0; padding:13px; border:0; border-radius:12px; background:#1f1f1f; color:#fff; font-size:15px; text-align:left; }
+  button b { color:#1ED760; }
+  pre { background:#1f1f1f; border-radius:12px; padding:12px; font-size:12px; white-space:pre-wrap; word-break:break-word; }
+  #kopyala { background:#1ED760; color:#000; font-weight:700; text-align:center; }
+</style>
+</head>
+<body>
+<h1>🔧 AR Tanı Testi</h1>
+<p>Butonlara <b>sırayla</b> bas. Her biri kısa bir AR oturumu açıp hemen kapatır (ekran bir an kamera görüntüsüne geçebilir). En sonda "Sonucu kopyala"ya basıp sonucu bana gönder.</p>
+<button data-req="" data-opt=""><b>1</b> · Temel AR oturumu</button>
+<button data-req="hit-test" data-opt=""><b>2</b> · Zemin algılama (hit-test)</button>
+<button data-req="camera-access" data-opt=""><b>3</b> · Kamera görüntüsü paylaşımı (camera-access)</button>
+<button data-req="dom-overlay" data-opt="" data-dom="1"><b>4</b> · Ekran üstü arayüz (dom-overlay)</button>
+<button data-req="" data-opt="hit-test,camera-access,dom-overlay,local-floor" data-dom="1"><b>5</b> · Hepsi isteğe bağlı</button>
+<button id="kopyala">Sonucu kopyala</button>
+<pre id="log"></pre>
+<div id="dom"></div>
+<script>
+const log = (s) => { document.getElementById('log').textContent += s + '\n'; };
+log('Tarayıcı: ' + navigator.userAgent);
+log('Güvenli bağlam: ' + window.isSecureContext + ' · navigator.xr: ' + !!navigator.xr);
+(async () => {
+  try { log('immersive-ar destekleniyor mu: ' + (navigator.xr ? await navigator.xr.isSessionSupported('immersive-ar') : 'xr yok')); }
+  catch (e) { log('isSessionSupported hatası: ' + e.name + ' ' + e.message); }
+  try { const p = await navigator.permissions.query({ name: 'camera' }); log('Kamera izni: ' + p.state); } catch {}
+})();
+document.querySelectorAll('button[data-req]').forEach(btn => btn.onclick = async () => {
+  const req = btn.dataset.req ? btn.dataset.req.split(',') : [];
+  const opt = btn.dataset.opt ? btn.dataset.opt.split(',') : [];
+  const ad = btn.textContent.trim();
+  const init = { requiredFeatures: req, optionalFeatures: opt };
+  if (btn.dataset.dom) init.domOverlay = { root: document.getElementById('dom') };
+  try {
+    const s = await navigator.xr.requestSession('immersive-ar', init);
+    let ozellik = s.enabledFeatures ? Array.from(s.enabledFeatures).join(', ') : '(listelenmiyor)';
+    log('✅ ' + ad + ' → açıldı. Etkin özellikler: ' + ozellik);
+    await s.end();
+  } catch (e) {
+    log('❌ ' + ad + ' → ' + e.name + ': ' + e.message);
+  }
+});
+document.getElementById('kopyala').onclick = async () => {
+  const t = document.getElementById('log').textContent;
+  try { await navigator.clipboard.writeText(t); document.getElementById('kopyala').textContent = 'Kopyalandı ✓'; }
+  catch { document.getElementById('kopyala').textContent = 'Kopyalanamadı, metni elle seç'; }
+};
+</script>
+</body>
+</html>

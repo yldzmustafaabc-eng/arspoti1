@@ -8,6 +8,7 @@ const MP = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@1.5.0';
 const MODEL_EL = 'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task';
 const A = '../assets/';
 const ONIZLEME = new URLSearchParams(location.search).has('onizleme');
+let MOD = ONIZLEME ? 'onizleme' : 'xr'; // 'xr' | 'kamera' | 'onizleme'
 const $ = (id) => document.getElementById(id);
 
 const store = {
@@ -266,6 +267,7 @@ function aktifKamera() {
 function hedefBul(nx, ny) {
   // nx, ny: 0..1 görüntü koordinatı (üst-sol). Kamera görüntüsü XR görünümüyle hizalı.
   const kam = aktifKamera();
+  if (MOD === 'kamera') { const e = videoEkrana(nx, ny); nx = e.x / innerWidth; ny = e.y / innerHeight; }
   isin.setFromCamera(new THREE.Vector2(nx * 2 - 1, 1 - ny * 2), kam);
   const hits = isin.intersectObjects(ekranlar, false);
   if (hits.length) {
@@ -311,10 +313,24 @@ function sistemiAc() {
   animasyon = { t0: performance.now(), sure: 2000, guncelle(u) {
     const a = Math.min(u / 0.35, 1); portal.scale.setScalar(Math.max(0.001, easeOutBack(a)));
     const b = Math.max(0, (u - 0.4) / 0.6); kanatPivot.rotation.y = (1 - Math.pow(1 - b, 3)) * 1.75;
-  }, bitti() { arDurum = 'ACIK'; ipucuGuncelle(); } };
+  }, bitti() { arDurum = 'ACIK'; ipucuGuncelle(); if (MOD === 'kamera') setTimeout(() => { if (arDurum === 'ACIK' && disarida) yuru(true); }, 900); } };
 }
+// kamera modu: konum takibi olmadığı için kapıdan geçişi kamerayı yürüterek yap
+let yurume = null;
+const KAMERA_BOY = 1.45;
+function yuru(iceri, sonra) {
+  const bas = camera.position.clone();
+  const hedef = iceri ? portal.localToWorld(new THREE.Vector3(0, KAMERA_BOY, -1.0)) : kameraBaslangic.clone();
+  ipucu(iceri ? '🚶 İçeri giriliyor…' : '🚶 Dışarı çıkılıyor…');
+  yurume = { t0: performance.now(), sure: iceri ? 3200 : 2200, bas, hedef, sonra };
+}
+const kameraBaslangic = new THREE.Vector3(0, KAMERA_BOY, 0);
 function sistemiKapat() {
-  arDurum = 'KAPANIYOR'; ipucuGuncelle(); oynatici.durdur();
+  if (MOD === 'kamera' && !disarida) { arDurum = 'KAPANIYOR'; oynatici.durdur(); yuru(false, () => { stencilModu(true); disarida = true; kapatAnimasyonu(); }); return; }
+  arDurum = 'KAPANIYOR'; oynatici.durdur(); kapatAnimasyonu();
+}
+function kapatAnimasyonu() {
+  ipucuGuncelle();
   const ic = !disarida; const bas = kanatPivot.rotation.y;
   animasyon = { t0: performance.now(), sure: ic ? 1200 : 1800, guncelle(u) {
     if (ic) { portal.scale.setScalar(Math.max(0.001, 1 - u)); return; }
@@ -447,14 +463,14 @@ function kameraGoruntusu(tex, cw, ch) {
 }
 
 let sonTespit = -1e9, kameraErisimiYok = false, debugAcik = false;
-function elIsle(img, now) {
+function elIsle(img, now, W = img.width, H = img.height) {
   const r = landmarker.detectForVideo(img, now);
   let f = null;
   if (r.landmarks && r.landmarks.length) {
     const hd = (r.handedness || r.handednesses || [[]])[0][0];
-    f = analyzeHand(r.landmarks[0], r.worldLandmarks && r.worldLandmarks[0], hd ? hd.categoryName : 'Right', img.width, img.height, motor.cfg, motor.palmFlip);
+    f = analyzeHand(r.landmarks[0], r.worldLandmarks && r.worldLandmarks[0], hd ? hd.categoryName : 'Right', W, H, motor.cfg, motor.palmFlip);
   }
-  motor.update(f, now, img.width, img.height);
+  motor.update(f, now, W, H);
   $('elDurum').textContent = f ? '✋ ' + ({ OPEN: 'açık el', FIST: 'yumruk', POINT: 'işaret', KEY: 'anahtar', THUMB_DOWN: 'başparmak aşağı', OTHER: 'el' })[f.pose] : '✋ el yok';
   const p = motor.progress, h = $('halka');
   const val = p.key || p.thumb || p.grab;
@@ -462,7 +478,7 @@ function elIsle(img, now) {
     h.style.display = 'block'; $('halkaDolu').setAttribute('stroke-dashoffset', (226.2 * (1 - val)).toFixed(1));
     $('halkaYazi').textContent = p.key ? '🔑' : p.thumb ? '👎' : '✊';
   } else h.style.display = 'none';
-  if (debugAcik) {
+  if (debugAcik && img instanceof ImageData) {
     const dc = $('debugKamera'); dc.width = img.width; dc.height = img.height; const dx = dc.getContext('2d'); dx.putImageData(img, 0, 0);
     if (f) { dx.fillStyle = '#1ED760'; for (const q of r.landmarks[0]) { dx.beginPath(); dx.arc(q.x * img.width, q.y * img.height, 3, 0, 7); dx.fill(); } }
     $('debugYazi').textContent = `görüntü ${img.width}×${img.height}${tersCevir ? ' (ters)' : ''}\nkapı ${arDurum}${disarida ? ' dışarıda' : ' içeride'}\nresme dokun: görüntüyü çevir`;
@@ -483,6 +499,7 @@ function xrKare(frame, now) {
   if (!tex) return;
   sonTespit = now;
   const img = kameraGoruntusu(tex, view.camera.width, view.camera.height);
+  sonKameraKaresi = true;
   elIsle(img, now);
 }
 
@@ -492,6 +509,12 @@ const yerel = new THREE.Vector3();
 function dongu(t, frame) {
   const now = performance.now(); const dt = Math.min(0.1, (now - onceki) / 1000); onceki = now;
   if (frame) xrKare(frame, now);
+  if (MOD === 'kamera') kameraModuKare(now);
+  if (yurume) {
+    const u = Math.min(1, (now - yurume.t0) / yurume.sure); const e = u < 0.5 ? 2 * u * u : 1 - Math.pow(-2 * u + 2, 2) / 2;
+    camera.position.lerpVectors(yurume.bas, yurume.hedef, e); camera.updateMatrixWorld();
+    if (u >= 1) { const y = yurume; yurume = null; ipucuGuncelle(); y.sonra && y.sonra(); }
+  }
   if (animasyon) {
     const u = Math.min(1, (now - animasyon.t0) / animasyon.sure); animasyon.guncelle(u);
     if (u >= 1) { const a = animasyon; animasyon = null; a.bitti(); }
@@ -527,23 +550,73 @@ function dongu(t, frame) {
 // ------------------------------------------------------------------ AR oturumu
 async function arBaslat() {
   const session = await navigator.xr.requestSession('immersive-ar', {
-    requiredFeatures: ['hit-test', 'camera-access'],
-    optionalFeatures: ['dom-overlay', 'local-floor'],
+    requiredFeatures: [],
+    optionalFeatures: ['camera-access', 'hit-test', 'dom-overlay', 'local-floor'],
     domOverlay: { root: $('hud') },
   });
   await renderer.xr.setSession(session);
   gl = renderer.getContext();
-  glBinding = new XRWebGLBinding(session, gl);
-  const viewer = await session.requestReferenceSpace('viewer');
+  glBinding = ('XRWebGLBinding' in window) ? new XRWebGLBinding(session, gl) : null;
+  const ozellik = session.enabledFeatures ? Array.from(session.enabledFeatures) : null;
+  console.log('AR özellikleri:', ozellik);
   try {
-    hitKaynak = await session.requestHitTestSource({ space: viewer, offsetRay: new XRRay({ x: 0, y: 0, z: 0, w: 1 }, { x: 0, y: -0.55, z: -1, w: 0 }) });
-  } catch { hitKaynak = await session.requestHitTestSource({ space: viewer }); }
+    const viewer = await session.requestReferenceSpace('viewer');
+    try { hitKaynak = await session.requestHitTestSource({ space: viewer, offsetRay: new XRRay({ x: 0, y: 0, z: 0, w: 1 }, { x: 0, y: -0.55, z: -1, w: 0 }) }); }
+    catch { hitKaynak = await session.requestHitTestSource({ space: viewer }); }
+  } catch (e) { console.warn('hit-test yok', e); hitKaynak = null; }
   session.addEventListener('end', () => {
-    hitKaynak = null; portal.visible = false; arDurum = 'KILITLI'; motor.reset();
+    hitKaynak = null; motor.reset();
+    if (kameraModunaGec) { kameraModunaGec = false; kameraModuBaslat('Bu telefon AR sırasında kamerayı paylaşmıyor, kamera moduna geçildi.'); return; }
+    portal.visible = false; arDurum = 'KILITLI';
     $('giris').style.display = 'flex'; $('hud').style.display = 'none';
   });
   $('giris').style.display = 'none'; $('hud').style.display = 'block';
   arDurum = 'KILITLI'; ipucuGuncelle();
+  // kamera görüntüsü gelmiyorsa (camera-access yok) kamera moduna geç
+  const kameraVar = !ozellik || ozellik.includes('camera-access');
+  if (!kameraVar || !glBinding) { kameraModunaGec = true; session.end(); return; }
+  setTimeout(() => { if (renderer.xr.isPresenting && !sonKameraKaresi) { kameraModunaGec = true; session.end(); } }, 4000);
+}
+let kameraModunaGec = false, sonKameraKaresi = false;
+
+// ------------------------------------------------------------------ kamera modu (WebXR olmadan: arka kamera + jiroskop)
+const video = document.createElement('video'); video.playsInline = true; video.muted = true;
+video.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;object-fit:cover;z-index:-1;display:none';
+document.body.prepend(video);
+let jiro = null, alfaSifir = null;
+function videoEkrana(nx, ny) {
+  const vw = video.videoWidth || 1280, vh = video.videoHeight || 720;
+  const o = Math.max(innerWidth / vw, innerHeight / vh);
+  return { x: (innerWidth - vw * o) / 2 + nx * vw * o, y: (innerHeight - vh * o) / 2 + ny * vh * o };
+}
+async function kameraModuBaslat(mesaj) {
+  MOD = 'kamera';
+  $('giris').style.display = 'none'; $('hud').style.display = 'block';
+  if (mesaj) { bildir('📷', 'Kamera modu'); }
+  try { if (window.DeviceOrientationEvent && DeviceOrientationEvent.requestPermission) await DeviceOrientationEvent.requestPermission(); } catch {}
+  const akis = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 720 } } });
+  video.srcObject = akis; video.style.display = 'block'; await video.play();
+  document.body.style.background = 'transparent'; renderer.setClearColor(0x000000, 0);
+  camera.fov = 62; camera.aspect = innerWidth / innerHeight; camera.position.copy(kameraBaslangic); camera.updateProjectionMatrix();
+  addEventListener('deviceorientation', (e) => { if (e.alpha !== null) jiro = e; });
+  try { await navigator.wakeLock?.request('screen'); } catch {}
+  arDurum = 'KILITLI'; ipucuGuncelle();
+}
+const _z = new THREE.Vector3(0, 0, 1), _eu = new THREE.Euler(), _q0 = new THREE.Quaternion(), _q1 = new THREE.Quaternion(-Math.sqrt(0.5), 0, 0, Math.sqrt(0.5));
+let sonVideoZamani = -1;
+function kameraModuKare(now) {
+  if (jiro) {
+    const D = Math.PI / 180;
+    if (alfaSifir === null) alfaSifir = jiro.alpha;
+    const yon = ((screen.orientation && screen.orientation.angle) || window.orientation || 0) * D;
+    _eu.set(jiro.beta * D, (jiro.alpha - alfaSifir) * D, -jiro.gamma * D, 'YXZ');
+    camera.quaternion.setFromEuler(_eu); camera.quaternion.multiply(_q1); camera.quaternion.multiply(_q0.setFromAxisAngle(_z, -yon));
+  }
+  if (camera.aspect !== innerWidth / innerHeight) { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); }
+  camera.updateMatrixWorld();
+  if (!landmarker || video.readyState < 2 || video.currentTime === sonVideoZamani || now - sonTespit < 33) return;
+  sonVideoZamani = video.currentTime; sonTespit = now;
+  elIsle(video, now, video.videoWidth, video.videoHeight);
 }
 
 $('cik').onclick = () => { const s = renderer.xr.getSession(); if (s) s.end(); else location.href = './'; };
@@ -552,24 +625,27 @@ $('debugKamera').onclick = () => { tersCevir = !tersCevir; store.set('kameraTers
 $('hud').addEventListener('beforexrselect', (e) => e.preventDefault());
 
 async function hazirla() {
-  const btn = $('baslat');
+  const btn = $('baslat'), kbtn = $('kameraBaslat');
   try {
     if (ONIZLEME) { await varliklariYukle(); onizlemeBaslat(); return; }
     if (!window.isSecureContext) throw new Error('Sayfa HTTPS üzerinden açılmalı.');
-    if (!navigator.xr || !(await navigator.xr.isSessionSupported('immersive-ar'))) {
-      throw new Error('Bu cihaz/tarayıcı AR desteklemiyor. Android telefonda Chrome ile aç ve "Google Play Services for AR" yüklü olsun.');
-    }
+    let xrVar = false;
+    try { xrVar = !!navigator.xr && await navigator.xr.isSessionSupported('immersive-ar'); } catch {}
     btn.textContent = 'Model ve oda yükleniyor…';
     await Promise.all([varliklariYukle(), elModeliYukle()]);
+    kbtn.disabled = false; kbtn.textContent = '📷 Kamera modunda başlat';
+    kbtn.onclick = async () => {
+      kbtn.disabled = true; $('hata').textContent = '';
+      try { await kameraModuBaslat(); } catch (e) { console.error(e); kbtn.disabled = false; $('hata').textContent = 'Kamera açılamadı: ' + (e.name === 'NotAllowedError' ? 'kamera izni verilmedi.' : (e.message || e)); }
+    };
+    if (!xrVar) { btn.textContent = 'AR bu cihazda yok'; $('hata').textContent = 'Bu telefonda WebXR AR yok. Kamera modunu kullanabilirsin.'; return; }
     btn.disabled = false; btn.textContent = "AR'ı başlat";
     btn.onclick = async () => {
       btn.disabled = true; $('hata').textContent = '';
       try { await arBaslat(); }
       catch (e) {
         console.error(e); btn.disabled = false;
-        $('hata').textContent = (e.name === 'NotSupportedError')
-          ? 'AR oturumu açılamadı: bu telefon AR sırasında kamera görüntüsünü paylaşmayı (camera-access) desteklemiyor olabilir. Chrome\'u güncelle ve tekrar dene.'
-          : 'AR açılamadı: ' + (e.message || e);
+        $('hata').textContent = 'AR oturumu açılamadı (' + e.name + ': ' + (e.message || '') + '). "Kamera modunda başlat" ile devam edebilirsin.';
       }
     };
   } catch (e) {
