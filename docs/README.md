@@ -21,7 +21,7 @@ Mekân tasarımı dersi için AR projesi: telefonla yere yerleştirilen bir kap�
 | 2 | Açık el sağa / sola | Sonraki / önceki şarkıyı seç |
 | 3 | 👍 başparmak yukarı (1 sn) | Çal |
 | 4 | ✋ avuç kameraya (1 sn) | Durdur |
-| 5 | ✌️ zafer işareti (1 sn) | Favorile (3D kalp) |
+| 5 | 🤟 "seni seviyorum" işareti (1 sn) | Favorile (3D kalp) |
 | 6 | 👎 başparmak aşağı (1 sn) | Favoriden çıkar |
 | 7 | ☝️ işaret parmağı + el yukarı / aşağı | Sesi aç / kıs |
 

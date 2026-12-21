@@ -8,20 +8,20 @@ export const GESTURES = {
   SWIPE_LEFT: { id: 'SWIPE_LEFT', no: 2, ad: 'Sola kaydırma',    islev: 'Önceki şarkıyı seç',  ikon: '👈' },
   PLAY:       { id: 'PLAY',       no: 3, ad: 'Başparmak yukarı', islev: 'Çal',                 ikon: '👍' },
   PAUSE:      { id: 'PAUSE',      no: 4, ad: 'Dur işareti',      islev: 'Durdur',              ikon: '✋' },
-  LIKE:       { id: 'LIKE',       no: 5, ad: 'Zafer işareti',    islev: 'Favorile',            ikon: '✌️' },
+  LIKE:       { id: 'LIKE',       no: 5, ad: 'Seni seviyorum',   islev: 'Favorile',            ikon: '🤟' },
   UNLIKE:     { id: 'UNLIKE',     no: 6, ad: 'Başparmak aşağı',  islev: 'Favoriden çıkar',     ikon: '👎' },
   VOL_UP:     { id: 'VOL_UP',     no: 7, ad: 'Parmak yukarı',    islev: 'Sesi aç (+%10)',      ikon: '🔊' },
   VOL_DOWN:   { id: 'VOL_DOWN',   no: 7, ad: 'Parmak aşağı',     islev: 'Sesi kıs (-%10)',     ikon: '🔉' },
 };
 
 export const POSE_TR = {
-  NONE: '—', OPEN: 'Açık el ✋', FIST: 'Yumruk ✊', POINT: 'İşaret ☝️', VICTORY: 'Zafer ✌️',
+  NONE: '—', OPEN: 'Açık el ✋', FIST: 'Yumruk ✊', POINT: 'İşaret ☝️', VICTORY: 'Zafer ✌️', LOVE: 'Seni seviyorum 🤟',
   THUMB_UP: 'Başparmak yukarı 👍', THUMB_DOWN: 'Başparmak aşağı 👎', OTHER: 'Belirsiz',
 };
 
 // MediaPipe Gesture Recognizer kategorileri → bizim pozlarımız
 const KATEGORI = {
-  Open_Palm: 'OPEN', Closed_Fist: 'FIST', Pointing_Up: 'POINT', Victory: 'VICTORY',
+  Open_Palm: 'OPEN', Closed_Fist: 'FIST', Pointing_Up: 'POINT', Victory: 'VICTORY', ILoveYou: 'LOVE',
   Thumb_Up: 'THUMB_UP', Thumb_Down: 'THUMB_DOWN',
 };
 
@@ -69,6 +69,7 @@ export function analyzeHand(lm, wl, handLabel, W, H, cfg = DEFAULTS, kategori = 
     if (curl[0] && c3 && thumbExt && thumbDy > 0.55) pose = 'THUMB_DOWN';
     else if (curl[0] && c3 && thumbExt && thumbDy < -0.55) pose = 'THUMB_UP';
     else if (ext[0] && ext[1] && ext[2] && ext[3]) pose = 'OPEN';
+    else if (ext[0] && ext[3] && curl[1] && curl[2] && thumbExt) pose = 'LOVE';
     else if (ext[0] && ext[1] && curl[2] && curl[3]) pose = 'VICTORY';
     else if (ext[0] && c3) pose = 'POINT';
     else if (ratio[0] < cfg.extCurl && c3) pose = 'FIST';
@@ -89,7 +90,7 @@ export function analyzeHand(lm, wl, handLabel, W, H, cfg = DEFAULTS, kategori = 
 const TUTMA = [ // poz → jest, süre anahtarı
   { pose: 'THUMB_UP', id: 'PLAY', ms: 'playHoldMs' },
   { pose: 'OPEN', id: 'PAUSE', ms: 'pauseHoldMs' },
-  { pose: 'VICTORY', id: 'LIKE', ms: 'likeHoldMs' },
+  { pose: 'LOVE', id: 'LIKE', ms: 'likeHoldMs' },
   { pose: 'THUMB_DOWN', id: 'UNLIKE', ms: 'unlikeHoldMs' },
 ];
 

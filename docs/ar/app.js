@@ -311,7 +311,7 @@ function ipucuGuncelle() {
   if (arDurum === 'KILITLI') ipucu('🔑 Yumruk yap ve bileğini çevir');
   else if (arDurum === 'ACILIYOR') ipucu('Kapı açılıyor…');
   else if (arDurum === 'KAPANIYOR') ipucu('Kapı kapanıyor…');
-  else ipucu(disarida ? '🚪 Kapıdan içeri yürü' : '👉 Kaydır · 👍 Çal · ✋ Durdur · ✌️ Favori');
+  else ipucu(disarida ? '🚪 Kapıdan içeri yürü' : '👉 Kaydır · 👍 Çal · ✋ Durdur · 🤟 Favori');
 }
 function portalYerlestir() {
   const kam = aktifKamera();
@@ -816,7 +816,7 @@ function onizlemeBaslat() {
   const btn = (etiket, f) => { const b = document.createElement('button'); b.textContent = etiket; b.style.cssText = 'background:rgba(18,18,18,.78);color:#fff;border:0;border-radius:999px;padding:8px 12px;font-size:13px'; b.onclick = f; bar.appendChild(b); };
   const j = (id, x, y) => jestGeldi({ ...GESTURES[id], id, t: performance.now(), x, y });
   btn('🔑 Anahtar', () => j('KEY_TURN')); btn('👈', () => j('SWIPE_LEFT')); btn('👉', () => j('SWIPE_RIGHT'));
-  btn('👍 Çal', () => j('PLAY')); btn('✋ Durdur', () => j('PAUSE')); btn('✌️ Favori', () => j('LIKE', 0.5, 0.5));
+  btn('👍 Çal', () => j('PLAY')); btn('✋ Durdur', () => j('PAUSE')); btn('🤟 Favori', () => j('LIKE', 0.5, 0.5));
   btn('👎', () => j('UNLIKE', 0.5, 0.5)); btn('🔊', () => j('VOL_UP')); btn('🔉', () => j('VOL_DOWN'));
   btn('⬆ İçeri yürü', () => { if (portal.visible) hedefPos = portal.localToWorld(new THREE.Vector3(0, 1.55, -0.9)); });
   btn('⬇ Dışarı çık', () => { if (portal.visible) hedefPos = portal.localToWorld(new THREE.Vector3(0, 1.55, 1.6)); });
