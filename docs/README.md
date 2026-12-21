@@ -17,15 +17,15 @@ Mekân tasarımı dersi için AR projesi: telefonla yere yerleştirilen bir kap�
 
 | # | Jest | İşlev |
 |---|---|---|
-| 1 | Anahtar çevirme | Sistemi aç |
-| 2 | Sağa / sola kaydırma | Sonraki / önceki şarkıyı seç |
-| 3 | Yumruk + yukarı fırlatma | Seçili şarkıyı çal / devam ettir |
-| 4 | Yakala ve yavaşça kaldır | Durdur |
-| 5 | Çift dokunma | Favorile (3D kalp) |
-| 6 | Başparmak aşağı (1 sn) | Favoriden çıkar |
-| 7 | Avuç yukarı / aşağı | Sesi aç / kıs |
+| 1 | Yumruk yap ve bileğini çevir | Sistemi aç |
+| 2 | Açık el sağa / sola | Sonraki / önceki şarkıyı seç |
+| 3 | 👍 başparmak yukarı (1 sn) | Çal |
+| 4 | ✋ avuç kameraya (1 sn) | Durdur |
+| 5 | ✌️ zafer işareti (1 sn) | Favorile (3D kalp) |
+| 6 | 👎 başparmak aşağı (1 sn) | Favoriden çıkar |
+| 7 | ☝️ işaret parmağı + el yukarı / aşağı | Sesi aç / kıs |
 
 ## Teknik
 
-- El takibi: Google MediaPipe Hand Landmarker (tarayıcıda, cihaz üzerinde çalışır)
+- El takibi: Google MediaPipe Gesture Recognizer (tarayıcıda, cihaz üzerinde çalışır)
 - Yayın: GitHub Pages (kamera için HTTPS gerekir)

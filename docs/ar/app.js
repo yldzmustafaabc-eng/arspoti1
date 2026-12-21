@@ -2,10 +2,10 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import { GestureEngine, analyzeHand, GESTURES } from '../jest-test/gestures.js';
+import { GestureEngine, analyzeHand, GESTURES, POSE_TR } from '../jest-test/gestures.js';
 
 const MP = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@1.5.0';
-const MODEL_EL = 'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task';
+const MODEL_EL = 'https://storage.googleapis.com/mediapipe-models/gesture_recognizer/gesture_recognizer/float16/1/gesture_recognizer.task';
 const A = '../assets/';
 const ONIZLEME = new URLSearchParams(location.search).has('onizleme');
 let MOD = ONIZLEME ? 'onizleme' : 'xr'; // 'xr' | 'kamera' | 'onizleme'
@@ -290,10 +290,10 @@ let animasyon = null; // {t0, sure, guncelle(u), bitti()}
 let sonZemin = null;  // hit-test zemin noktası
 function ipucu(m) { $('ipucu').textContent = m; }
 function ipucuGuncelle() {
-  if (arDurum === 'KILITLI') ipucu('🔑 Elini göster ve anahtarı çevir');
+  if (arDurum === 'KILITLI') ipucu('🔑 Yumruk yap ve bileğini çevir');
   else if (arDurum === 'ACILIYOR') ipucu('Kapı açılıyor…');
   else if (arDurum === 'KAPANIYOR') ipucu('Kapı kapanıyor…');
-  else ipucu(disarida ? '🚪 Kapıdan içeri yürü' : '👉 Kaydır · 🚀 Fırlat · ✊ Durdur · 💚 Çift dokun');
+  else ipucu(disarida ? '🚪 Kapıdan içeri yürü' : '👉 Kaydır · 👍 Çal · ✋ Durdur · ✌️ Favori');
 }
 function portalYerlestir() {
   const kam = aktifKamera();
@@ -356,14 +356,14 @@ function jestGeldi(ev) {
   switch (ev.id) {
     case 'SWIPE_RIGHT': oynatici.sec(+1); ad = 'Sonraki'; break;
     case 'SWIPE_LEFT': oynatici.sec(-1); ad = 'Önceki'; break;
-    case 'THROW': oynatici.cal(); ad = 'Çal'; ikon = '▶'; break;
-    case 'GRAB_LIFT': oynatici.durdur(); ad = 'Durdur'; ikon = '❚❚'; break;
-    case 'DOUBLE_TAP': {
+    case 'PLAY': oynatici.cal(); ad = 'Çal'; ikon = '▶'; break;
+    case 'PAUSE': oynatici.durdur(); ad = 'Durdur'; ikon = '❚❚'; break;
+    case 'LIKE': {
       const h = hedefBul(ev.x ?? 0.5, ev.y ?? 0.5);
       if (h.idx !== null) oynatici.begen(h.idx);
       kalpCikar(h.nokta); ad = 'Favorilere eklendi'; ikon = '💚'; break;
     }
-    case 'THUMB_DOWN': {
+    case 'UNLIKE': {
       const h = hedefBul(ev.x ?? 0.5, ev.y ?? 0.5);
       const idx = h.idx ?? durum.secili;
       if (durum.begeni.has(idx)) { oynatici.begenme(idx); kalpKir(h.nokta); ad = 'Favorilerden çıkarıldı'; }
@@ -377,7 +377,7 @@ function jestGeldi(ev) {
   }
   bildir(ikon, ad); titres(40);
 }
-const motor = new GestureEngine({ onGesture: jestGeldi, mirrored: false, palmFlip: store.get('avucTers', false), cfg: { sens: store.get('hassas', 1) } });
+const motor = new GestureEngine({ onGesture: jestGeldi, mirrored: false, cfg: { sens: store.get('hassas', 1) } });
 
 // ------------------------------------------------------------------ yükleme
 async function varliklariYukle() {
@@ -409,12 +409,26 @@ async function varliklariYukle() {
 
 let landmarker = null;
 async function elModeliYukle() {
-  const { FilesetResolver, HandLandmarker } = await import(MP + '/vision_bundle.mjs');
+  const { FilesetResolver, GestureRecognizer } = await import(MP + '/vision_bundle.mjs');
   const vision = await FilesetResolver.forVisionTasks(MP + '/wasm');
   const ops = (delegate) => ({ baseOptions: { modelAssetPath: MODEL_EL, delegate }, runningMode: 'VIDEO', numHands: 1,
     minHandDetectionConfidence: 0.5, minHandPresenceConfidence: 0.5, minTrackingConfidence: 0.5 });
-  try { landmarker = await HandLandmarker.createFromOptions(vision, ops('GPU')); }
-  catch (e) { console.warn('GPU yok, CPU', e); landmarker = await HandLandmarker.createFromOptions(vision, ops('CPU')); }
+  try { landmarker = await GestureRecognizer.createFromOptions(vision, ops('GPU')); }
+  catch (e) { console.warn('GPU yok, CPU', e); landmarker = await GestureRecognizer.createFromOptions(vision, ops('CPU')); }
+}
+
+// ------------------------------------------------------------------ kamera modunda el iskeleti
+const BAG = [[0,1],[1,2],[2,3],[3,4],[0,5],[5,6],[6,7],[7,8],[5,9],[9,10],[10,11],[11,12],[9,13],[13,14],[14,15],[15,16],[13,17],[17,18],[18,19],[19,20],[0,17]];
+function iskeletCiz(lm, model) {
+  const c = $('elKatman'); const dpr = Math.min(2, devicePixelRatio || 1);
+  if (c.width !== Math.round(innerWidth * dpr)) { c.width = Math.round(innerWidth * dpr); c.height = Math.round(innerHeight * dpr); }
+  const x = c.getContext('2d'); x.setTransform(dpr, 0, 0, dpr, 0, 0); x.clearRect(0, 0, innerWidth, innerHeight);
+  if (!lm) return;
+  const p = lm.map(q => videoEkrana(q.x, q.y));
+  x.lineWidth = 3; x.lineCap = 'round'; x.strokeStyle = 'rgba(255,255,255,.75)'; x.beginPath();
+  for (const [a, b] of BAG) { x.moveTo(p[a].x, p[a].y); x.lineTo(p[b].x, p[b].y); }
+  x.stroke(); x.fillStyle = model ? '#1ED760' : '#ffb36b';
+  for (const q of p) { x.beginPath(); x.arc(q.x, q.y, 4, 0, 7); x.fill(); }
 }
 
 // ------------------------------------------------------------------ AR kamera görüntüsünü MediaPipe'a aktarma
@@ -464,20 +478,22 @@ function kameraGoruntusu(tex, cw, ch) {
 
 let sonTespit = -1e9, kameraErisimiYok = false, debugAcik = false;
 function elIsle(img, now, W = img.width, H = img.height) {
-  const r = landmarker.detectForVideo(img, now);
+  const r = landmarker.recognizeForVideo(img, now);
   let f = null;
   if (r.landmarks && r.landmarks.length) {
     const hd = (r.handedness || r.handednesses || [[]])[0][0];
-    f = analyzeHand(r.landmarks[0], r.worldLandmarks && r.worldLandmarks[0], hd ? hd.categoryName : 'Right', W, H, motor.cfg, motor.palmFlip);
+    const kat = r.gestures && r.gestures[0] && r.gestures[0][0];
+    f = analyzeHand(r.landmarks[0], r.worldLandmarks && r.worldLandmarks[0], hd ? hd.categoryName : 'Right', W, H, motor.cfg, kat);
   }
   motor.update(f, now, W, H);
-  $('elDurum').textContent = f ? '✋ ' + ({ OPEN: 'açık el', FIST: 'yumruk', POINT: 'işaret', KEY: 'anahtar', THUMB_DOWN: 'başparmak aşağı', OTHER: 'el' })[f.pose] : '✋ el yok';
+  $('elDurum').textContent = f ? POSE_TR[f.pose] || 'el' : '✋ el yok';
   const p = motor.progress, h = $('halka');
-  const val = p.key || p.thumb || p.grab;
+  const val = p.key > 0.02 ? p.key : p.hold;
   if (f && val > 0.02) {
     h.style.display = 'block'; $('halkaDolu').setAttribute('stroke-dashoffset', (226.2 * (1 - val)).toFixed(1));
-    $('halkaYazi').textContent = p.key ? '🔑' : p.thumb ? '👎' : '✊';
+    $('halkaYazi').textContent = p.key > 0.02 ? '🔑' : (GESTURES[p.holdId] ? GESTURES[p.holdId].ikon : '');
   } else h.style.display = 'none';
+  if (MOD === 'kamera') iskeletCiz(f ? r.landmarks[0] : null, f && f.kaynak === 'model');
   if (debugAcik && img instanceof ImageData) {
     const dc = $('debugKamera'); dc.width = img.width; dc.height = img.height; const dx = dc.getContext('2d'); dx.putImageData(img, 0, 0);
     if (f) { dx.fillStyle = '#1ED760'; for (const q of r.landmarks[0]) { dx.beginPath(); dx.arc(q.x * img.width, q.y * img.height, 3, 0, 7); dx.fill(); } }
@@ -666,14 +682,14 @@ function onizlemeBaslat() {
   const btn = (etiket, f) => { const b = document.createElement('button'); b.textContent = etiket; b.style.cssText = 'background:rgba(18,18,18,.78);color:#fff;border:0;border-radius:999px;padding:8px 12px;font-size:13px'; b.onclick = f; bar.appendChild(b); };
   const j = (id, x, y) => jestGeldi({ ...GESTURES[id], id, t: performance.now(), x, y });
   btn('🔑 Anahtar', () => j('KEY_TURN')); btn('👈', () => j('SWIPE_LEFT')); btn('👉', () => j('SWIPE_RIGHT'));
-  btn('🚀 Çal', () => j('THROW')); btn('✊ Durdur', () => j('GRAB_LIFT')); btn('💚 Çift dokun', () => j('DOUBLE_TAP', 0.5, 0.5));
-  btn('👎', () => j('THUMB_DOWN', 0.5, 0.5)); btn('🔊', () => j('VOL_UP')); btn('🔉', () => j('VOL_DOWN'));
+  btn('👍 Çal', () => j('PLAY')); btn('✋ Durdur', () => j('PAUSE')); btn('✌️ Favori', () => j('LIKE', 0.5, 0.5));
+  btn('👎', () => j('UNLIKE', 0.5, 0.5)); btn('🔊', () => j('VOL_UP')); btn('🔉', () => j('VOL_DOWN'));
   btn('⬆ İçeri yürü', () => { if (portal.visible) hedefPos = portal.localToWorld(new THREE.Vector3(0, 1.55, -0.9)); });
   btn('⬇ Dışarı çık', () => { if (portal.visible) hedefPos = portal.localToWorld(new THREE.Vector3(0, 1.55, 1.6)); });
   $('hud').appendChild(bar);
   addEventListener('keydown', (e) => {
     tuslar.add(e.key.toLowerCase());
-    const map = { '1': 'KEY_TURN', 'arrowright': 'SWIPE_RIGHT', 'arrowleft': 'SWIPE_LEFT', 'arrowup': 'THROW', 'arrowdown': 'GRAB_LIFT', 'l': 'DOUBLE_TAP', 'k': 'THUMB_DOWN', '+': 'VOL_UP', '=': 'VOL_UP', '-': 'VOL_DOWN' };
+    const map = { '1': 'KEY_TURN', 'arrowright': 'SWIPE_RIGHT', 'arrowleft': 'SWIPE_LEFT', 'arrowup': 'PLAY', 'arrowdown': 'PAUSE', 'l': 'LIKE', 'k': 'UNLIKE', '+': 'VOL_UP', '=': 'VOL_UP', '-': 'VOL_DOWN' };
     const id = map[e.key.toLowerCase()]; if (id) j(id, 0.5, 0.5);
   });
   addEventListener('keyup', (e) => tuslar.delete(e.key.toLowerCase()));
@@ -681,7 +697,7 @@ function onizlemeBaslat() {
   $('sahne').addEventListener('pointerdown', (e) => { surukle = { x: e.clientX, y: e.clientY, yaw, pitch, t: performance.now() }; });
   addEventListener('pointerup', (e) => {
     if (surukle && Math.hypot(e.clientX - surukle.x, e.clientY - surukle.y) < 6 && performance.now() - surukle.t < 300 && arDurum === 'ACIK') {
-      j('DOUBLE_TAP', e.clientX / innerWidth, e.clientY / innerHeight); // tıklama = çift dokunma
+      j('LIKE', e.clientX / innerWidth, e.clientY / innerHeight); // tıklama = favori
     }
     surukle = null;
   });
