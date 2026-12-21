@@ -3,54 +3,58 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
-<meta name="theme-color" content="#121212">
+<meta name="theme-color" content="#06150d">
 <title>AR Spotify – Jest Testi</title>
+<link rel="stylesheet" href="../ortak.css">
 <style>
-  :root { --yesil:#1ED760; --koyu:#121212; --kart:rgba(18,18,18,.78); --yazi:#fff; --soluk:rgba(255,255,255,.6); }
-  * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
-  html,body { margin:0; height:100%; background:#000; color:var(--yazi); font-family: system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; overflow:hidden; }
-  #sahne { position:fixed; inset:0; }
-  video, #katman { position:absolute; inset:0; width:100%; height:100%; }
-  video { object-fit:cover; }
-  video.ayna, #katman.ayna { transform:scaleX(-1); }
-  #ust { position:fixed; top:0; left:0; right:0; padding:calc(env(safe-area-inset-top) + 8px) 12px 8px; display:flex; gap:8px; align-items:center; background:linear-gradient(#000a,#0000); z-index:5; font-size:13px; }
-  .rozet { background:var(--kart); padding:5px 10px; border-radius:999px; white-space:nowrap; }
-  .rozet b { color:var(--yesil); font-weight:600; }
-  #ayarBtn { margin-left:auto; background:var(--kart); border:0; color:#fff; font-size:18px; width:36px; height:36px; border-radius:50%; }
-  #liste { position:fixed; left:8px; bottom:calc(env(safe-area-inset-bottom) + 8px); z-index:5; display:flex; flex-direction:column; gap:4px; font-size:12px; max-width:62vw; }
-  .satir { background:var(--kart); border-radius:10px; padding:5px 9px; display:flex; gap:7px; align-items:center; transition:background .25s, transform .25s; }
-  .satir .no { color:var(--soluk); width:12px; }
-  .satir .say { margin-left:auto; color:var(--soluk); font-variant-numeric:tabular-nums; }
-  .satir.yandi { background:var(--yesil); color:#000; transform:scale(1.04); }
-  .satir.yandi .no, .satir.yandi .say { color:#000; }
-  #bildirim { position:fixed; left:50%; top:22%; transform:translate(-50%,-50%) scale(.6); opacity:0; z-index:6; text-align:center; pointer-events:none; transition:opacity .2s, transform .25s cubic-bezier(.2,1.6,.4,1); }
-  #bildirim.goster { opacity:1; transform:translate(-50%,-50%) scale(1); }
-  #bildirim .ikon { font-size:64px; line-height:1; }
-  #bildirim .ad { font-size:22px; font-weight:700; margin-top:6px; text-shadow:0 2px 8px #000; }
-  #bildirim .islev { font-size:15px; color:var(--yesil); text-shadow:0 2px 8px #000; }
-  #ses { position:fixed; right:12px; top:50%; transform:translateY(-50%); width:14px; height:40vh; background:var(--kart); border-radius:8px; z-index:5; opacity:0; transition:opacity .3s; overflow:hidden; }
-  #ses.goster { opacity:1; }
-  #sesDolu { position:absolute; bottom:0; left:0; right:0; background:var(--yesil); transition:height .2s; }
-  #sesYazi { position:fixed; right:32px; top:50%; transform:translateY(-50%); z-index:5; font-weight:700; opacity:0; transition:opacity .3s; text-shadow:0 2px 6px #000; }
-  #sesYazi.goster { opacity:1; }
-  #durum { position:fixed; right:8px; bottom:calc(env(safe-area-inset-bottom) + 8px); z-index:5; font-size:12px; text-align:right; }
-  #durum .rozet { display:inline-block; margin-top:4px; }
-  #debug { position:fixed; right:8px; top:calc(env(safe-area-inset-top) + 56px); z-index:5; background:var(--kart); border-radius:10px; padding:8px 10px; font:11px/1.45 ui-monospace,Menlo,monospace; white-space:pre; display:none; }
-  #panel { position:fixed; inset:auto 0 0 0; z-index:10; background:#1b1b1b; border-radius:18px 18px 0 0; padding:16px 18px calc(env(safe-area-inset-bottom) + 18px); transform:translateY(105%); transition:transform .3s; font-size:14px; }
-  #panel.acik { transform:none; }
-  #panel h3 { margin:0 0 12px; font-size:16px; }
-  #panel label { display:flex; align-items:center; gap:10px; margin:10px 0; }
-  #panel input[type=range] { flex:1; accent-color:var(--yesil); }
-  #panel .not { color:var(--soluk); font-size:12px; margin:-4px 0 8px 0; }
-  #panel button.kapat { width:100%; margin-top:8px; padding:12px; border:0; border-radius:999px; background:var(--yesil); color:#000; font-weight:700; font-size:15px; }
-  #giris { position:fixed; inset:0; z-index:20; background:var(--koyu); display:flex; flex-direction:column; align-items:center; justify-content:center; padding:28px; text-align:center; gap:14px; }
-  #giris h1 { margin:0; font-size:24px; }
-  #giris p { margin:0; color:var(--soluk); max-width:420px; line-height:1.5; font-size:15px; }
-  #basla { margin-top:10px; padding:14px 34px; border:0; border-radius:999px; background:var(--yesil); color:#000; font-size:17px; font-weight:700; }
-  #basla:disabled { opacity:.5; }
-  #hata { color:#ff7b7b; max-width:420px; font-size:14px; }
-  #halka { position:absolute; z-index:4; pointer-events:none; width:86px; height:86px; margin:-43px 0 0 -43px; display:none; }
-  #kalp { position:fixed; z-index:6; font-size:20px; pointer-events:none; opacity:0; }
+  html, body { height: 100%; overflow: hidden; background: #000; }
+  #sahne { position: fixed; inset: 0; }
+  video, #katman { position: absolute; inset: 0; width: 100%; height: 100%; }
+  video { object-fit: cover; }
+  video.ayna, #katman.ayna { transform: scaleX(-1); }
+  .yuzer { background: rgba(6,21,13,.84); box-shadow: inset 0 0 0 1px rgba(147,181,161,.18); color: var(--kirec); }
+  #ust { position: fixed; top: calc(env(safe-area-inset-top) + 10px); left: 12px; right: 12px; display: flex; gap: 8px; align-items: center; z-index: 5; }
+  .rozet { padding: 8px 14px; border-radius: 999px; font-size: 14px; white-space: nowrap; }
+  .rozet b { color: var(--isilti); font-weight: 600; }
+  #fps { color: var(--yosun); font-size: 12px; padding: 8px 11px; }
+  #ayarBtn { margin-left: auto; width: 42px; height: 42px; border-radius: 50%; border: 0; display: grid; place-items: center; cursor: pointer; }
+  #liste { position: fixed; left: 12px; bottom: calc(env(safe-area-inset-bottom) + 12px); z-index: 5; display: flex; flex-direction: column; gap: 6px; max-width: 68vw; }
+  .satir { display: grid; grid-template-columns: 30px 1fr auto; gap: 10px; align-items: center; padding: 6px 12px 6px 8px; border-radius: 14px; font-size: 13px; transition: background .25s, transform .25s, color .25s; }
+  .satir svg { width: 30px; height: 30px; color: var(--kirec); }
+  .satir .say { color: var(--yosun); font-variant-numeric: tabular-nums; font-weight: 600; }
+  .satir.yandi { background: var(--isilti); color: #032611; transform: translateX(6px); box-shadow: none; }
+  .satir.yandi svg, .satir.yandi .say { color: #032611; }
+  #durum { position: fixed; right: 12px; bottom: calc(env(safe-area-inset-bottom) + 12px); z-index: 5; }
+  #bildirim { position: fixed; left: 50%; top: 24%; transform: translate(-50%,-50%) scale(.85); opacity: 0; z-index: 6; display: flex; flex-direction: column; align-items: center; gap: 8px; pointer-events: none; transition: opacity .18s, transform .28s cubic-bezier(.2,1.5,.4,1); }
+  #bildirim.goster { opacity: 1; transform: translate(-50%,-50%) scale(1); }
+  #bildirim .ikon { width: 76px; height: 76px; border-radius: 50%; display: grid; place-items: center; font-size: 38px; background: var(--isilti); box-shadow: 0 0 0 8px rgba(30,215,96,.18); }
+  #bildirim .ad { font: 700 19px/1.2 var(--baslik); padding: 7px 16px; border-radius: 999px; background: rgba(6,21,13,.84); }
+  #bildirim .islev { font-size: 14px; color: var(--isilti); }
+  #ses { position: fixed; right: 16px; top: 50%; transform: translateY(-50%); width: 12px; height: 38vh; border-radius: 999px; z-index: 5; opacity: 0; transition: opacity .3s; overflow: hidden; background: rgba(6,21,13,.84); }
+  #ses.goster { opacity: 1; }
+  #sesDolu { position: absolute; bottom: 0; left: 0; right: 0; background: var(--isilti); transition: height .2s; }
+  #sesYazi { position: fixed; right: 36px; top: 50%; transform: translateY(-50%); z-index: 5; font: 700 18px var(--baslik); opacity: 0; transition: opacity .3s; }
+  #sesYazi.goster { opacity: 1; }
+  #debug { position: fixed; right: 12px; top: calc(env(safe-area-inset-top) + 62px); z-index: 5; border-radius: var(--r-s); padding: 10px 12px; font: 11px/1.45 ui-monospace, Menlo, monospace; white-space: pre; display: none; background: rgba(6,21,13,.84); }
+  #panel { position: fixed; inset: auto 0 0 0; z-index: 10; background: var(--kaya); border-radius: var(--r-l) var(--r-l) 0 0; padding: 18px 22px calc(env(safe-area-inset-bottom) + 18px); transform: translateY(105%); transition: transform .3s cubic-bezier(.2,.8,.2,1); }
+  #panel.acik { transform: none; }
+  #panel h3 { font: 700 22px var(--baslik); margin: 0 0 10px; }
+  #panel label { display: flex; align-items: center; gap: 12px; padding: 12px 0; border-top: 1px solid var(--kenar); }
+  #panel input[type=range] { flex: 1; accent-color: var(--isilti); }
+  #panel input[type=checkbox] { width: 20px; height: 20px; accent-color: var(--isilti); }
+  #panel .not { color: var(--yosun); font-size: 13px; margin: -6px 0 10px 32px; }
+  #panel .kapat { width: 100%; margin-top: 12px; }
+  #giris { position: fixed; inset: 0; z-index: 20; background: var(--magara); overflow-y: auto; }
+  #giris .ic { max-width: 480px; margin: 0 auto; padding: calc(env(safe-area-inset-top) + 34px) 22px calc(env(safe-area-inset-bottom) + 32px); }
+  #giris h1 { font-size: clamp(34px, 9.5vw, 46px); }
+  #giris p { color: var(--yosun); margin: 12px 0 0; }
+  #giris .jestler { margin: 22px 0 24px; }
+  #giris .jestler svg { width: 40px; height: 40px; }
+  #basla { width: 100%; }
+  #hata:not(:empty) { margin-top: 14px; padding: 12px 14px; border-radius: var(--r-s); background: rgba(255,143,143,.08); color: var(--hata); font-size: 14px; }
+  #giris .geri { display: block; text-align: center; margin-top: 18px; color: var(--yosun); font-size: 14px; }
+  #halka { position: absolute; z-index: 4; pointer-events: none; width: 86px; height: 86px; margin: -43px 0 0 -43px; display: none; }
+  #kalp { position: fixed; z-index: 6; font-size: 20px; pointer-events: none; opacity: 0; }
   #kalp.pat { animation: pat 1s ease-out forwards; }
   @keyframes pat { 0%{opacity:0; transform:translate(-50%,-50%) scale(.2)} 25%{opacity:1; transform:translate(-50%,-50%) scale(4.4)} 40%{transform:translate(-50%,-50%) scale(3.6)} 100%{opacity:0; transform:translate(-50%,-160%) scale(3.4)} }
 </style>
@@ -59,18 +63,18 @@
 <div id="sahne">
   <video id="video" playsinline muted></video>
   <canvas id="katman"></canvas>
-  <svg id="halka" viewBox="0 0 86 86"><circle cx="43" cy="43" r="36" fill="none" stroke="rgba(255,255,255,.25)" stroke-width="7"/><circle id="halkaDolu" cx="43" cy="43" r="36" fill="none" stroke="#1ED760" stroke-width="7" stroke-linecap="round" stroke-dasharray="226.2" stroke-dashoffset="226.2" transform="rotate(-90 43 43)"/><text id="halkaYazi" x="43" y="49" text-anchor="middle" font-size="20" fill="#fff"></text></svg>
+  <svg id="halka" viewBox="0 0 86 86"><circle cx="43" cy="43" r="36" fill="rgba(6,21,13,.84)" stroke="rgba(147,181,161,.25)" stroke-width="6"/><circle id="halkaDolu" cx="43" cy="43" r="36" fill="none" stroke="#1ED760" stroke-width="6" stroke-linecap="round" stroke-dasharray="226.2" stroke-dashoffset="226.2" transform="rotate(-90 43 43)"/><text id="halkaYazi" x="43" y="49" text-anchor="middle" font-size="20" fill="#fff"></text></svg>
 </div>
 
 <div id="ust">
-  <span class="rozet" id="fps">— fps</span>
-  <span class="rozet">Poz: <b id="poz">—</b></span>
-  <span class="rozet">Güven: <b id="avuc">—</b></span>
-  <button id="ayarBtn" aria-label="Ayarlar">⚙︎</button>
+  <span class="rozet yuzer" id="fps">— fps</span>
+  <span class="rozet yuzer"><b id="poz">El aranıyor</b></span>
+  <span class="rozet yuzer" title="Jest modelinin güveni"><span id="avuc">—</span></span>
+  <button id="ayarBtn" class="yuzer" aria-label="Ayarlar"><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 6h14M3 14h14" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><circle cx="7" cy="6" r="2.4" fill="var(--kaya)" stroke="currentColor" stroke-width="1.8"/><circle cx="13" cy="14" r="2.4" fill="var(--kaya)" stroke="currentColor" stroke-width="1.8"/></svg></button>
 </div>
 <div id="debug"></div>
 <div id="liste"></div>
-<div id="durum"><span class="rozet" id="sistem">Sistem: <b>kilitli</b></span></div>
+<div id="durum"><span class="rozet yuzer" id="sistem">Kilitli</span></div>
 <div id="ses"><div id="sesDolu" style="height:50%"></div></div>
 <div id="sesYazi">%50</div>
 <div id="bildirim"><div class="ikon"></div><div class="ad"></div><div class="islev"></div></div>
@@ -84,15 +88,26 @@
   <label><input type="checkbox" id="kilitModu" checked> Kilit modu (önce anahtarla açılsın)</label>
   <div class="not">Açıkken anahtar jesti gelmeden diğer jestler çalışmaz.</div>
   <label><input type="checkbox" id="debugAc"> Ölçüm değerlerini göster</label>
-  <button class="kapat" id="panelKapat">Tamam</button>
+  <button class="kapat btn btn-ana" id="panelKapat">Tamam</button>
 </div>
 
 <div id="giris">
-  <h1>🎧 AR Spotify · Jest Testi</h1>
-  <p>Telefonu bir elinle tut, diğer elini arka kameranın önüne getir. Yedi jestin her biri algılandığında ekranda belirecek ve soldaki listede yeşil yanacak.</p>
-  <p style="font-size:13px">İlk açılışta el takip modeli indirilir (birkaç MB), biraz sürebilir.</p>
-  <button id="basla">Kamerayı başlat</button>
-  <div id="hata"></div>
+  <div class="ic">
+    <h1 class="baslik">Jestleri dene</h1>
+    <p>Telefonu bir elinle tut, diğer elini arka kameranın önüne getir. Algılanan her jest ekranda belirir ve alttaki listede yanar.</p>
+    <ul class="jestler">
+      <li><svg><use href="../assets/jestler.svg#j-anahtar"/></svg><div><b>Yumruk yap, bileğini çevir</b><span>Önce bununla kilidi aç</span></div></li>
+      <li><svg><use href="../assets/jestler.svg#j-kaydir"/></svg><div><b>Açık eli sağa ya da sola kaydır</b><span>Şarkı seçer</span></div></li>
+      <li><svg><use href="../assets/jestler.svg#j-cal"/></svg><div><b>Başparmak yukarı</b><span>Çalar</span></div></li>
+      <li><svg><use href="../assets/jestler.svg#j-dur"/></svg><div><b>Avucunu kameraya göster</b><span>Durdurur</span></div></li>
+      <li><svg><use href="../assets/jestler.svg#j-sev"/></svg><div><b>Seni seviyorum işareti</b><span>Favorilere ekler</span></div></li>
+      <li><svg><use href="../assets/jestler.svg#j-begenme"/></svg><div><b>Başparmak aşağı</b><span>Favorilerden çıkarır</span></div></li>
+      <li><svg><use href="../assets/jestler.svg#j-ses"/></svg><div><b>İşaret parmağı, el yukarı ya da aşağı</b><span>Sesi ayarlar</span></div></li>
+    </ul>
+    <button id="basla" class="btn btn-ana">Kamerayı başlat</button>
+    <div id="hata"></div>
+    <a class="geri" href="../">Ana sayfa</a>
+  </div>
 </div>
 
 <script type="module">
@@ -115,17 +130,19 @@ const ayar = {
 
 // ---- jest listesi arayüzü ----
 const SIRA = [['KEY_TURN'], ['SWIPE_RIGHT', 'SWIPE_LEFT'], ['PLAY'], ['PAUSE'], ['LIKE'], ['UNLIKE'], ['VOL_UP', 'VOL_DOWN']];
-const ADLAR = ['Yumruk + bilek çevir → aç', 'Açık el sağa/sola → seç', '👍 1 sn → çal', '✋ 1 sn → durdur', '🤟 1 sn → favori', '👎 1 sn → favoriden çık', '☝️ yukarı/aşağı → ses'];
+const ADLAR = ['Kilidi aç', 'Şarkı seç', 'Çal', 'Durdur', 'Favorile', 'Favoriden çıkar', 'Ses'];
+const PIKTO = ['j-anahtar', 'j-kaydir', 'j-cal', 'j-dur', 'j-sev', 'j-begenme', 'j-ses'];
 const sayac = {}; const satirlar = {};
 SIRA.forEach((ids, i) => {
   const d = document.createElement('div'); d.className = 'satir';
-  d.innerHTML = `<span class="no">${i + 1}</span><span>${GESTURES[ids[0]].ikon} ${ADLAR[i]}</span><span class="say">0</span>`;
+  d.className = 'satir yuzer';
+  d.innerHTML = `<svg><use href="../assets/jestler.svg#${PIKTO[i]}"/></svg><span>${ADLAR[i]}</span><span class="say">0</span>`;
   $('liste').appendChild(d);
   ids.forEach(id => { satirlar[id] = d; sayac[id] = 0; });
 });
 
 let sistemAcik = false, ses = 50, sesZaman = 0, bildirimZaman = 0;
-function sistemYaz() { $('sistem').innerHTML = `Sistem: <b style="color:${sistemAcik ? 'var(--yesil)' : '#ffb36b'}">${sistemAcik ? 'açık' : 'kilitli'}</b>`; }
+function sistemYaz() { const e = $('sistem'); e.textContent = sistemAcik ? 'Kilit açık' : 'Kilitli'; e.style.color = sistemAcik ? 'var(--isilti)' : 'var(--amber)'; }
 
 // ---- ses / titreşim geri bildirimi ----
 let ac = null;

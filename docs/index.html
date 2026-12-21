@@ -3,33 +3,59 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#121212">
+<meta name="theme-color" content="#06150d">
 <title>AR Müzik Odası</title>
+<link rel="stylesheet" href="ortak.css">
 <style>
-  :root { --yesil:#1ED760; --soluk:rgba(255,255,255,.62); }
-  * { box-sizing:border-box; }
-  body { margin:0; min-height:100vh; background:#121212; color:#fff; font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
-         display:flex; flex-direction:column; align-items:center; justify-content:center; padding:32px 22px; gap:18px; text-align:center; }
-  h1 { margin:0; font-size:28px; letter-spacing:-.01em; }
-  p { margin:0; color:var(--soluk); max-width:440px; line-height:1.55; }
-  .kartlar { display:flex; flex-direction:column; gap:12px; width:100%; max-width:420px; margin-top:8px; }
-  a.kart { display:block; text-decoration:none; color:#fff; background:#1f1f1f; border-radius:16px; padding:18px 20px; text-align:left; border:1px solid #2a2a2a; }
-  a.kart b { display:block; font-size:17px; margin-bottom:4px; }
-  a.kart span { color:var(--soluk); font-size:14px; }
-  a.kart.ana { background:var(--yesil); color:#000; border-color:var(--yesil); }
-  a.kart.ana span { color:rgba(0,0,0,.7); }
-  .kart.pasif { opacity:.5; pointer-events:none; }
-  footer { color:var(--soluk); font-size:12px; margin-top:12px; }
+  main { max-width: 520px; margin: 0 auto; padding: calc(env(safe-area-inset-top) + 28px) 22px calc(env(safe-area-inset-bottom) + 40px); }
+  .sahne { position: relative; margin: 0 auto 8px; width: min(78vw, 300px); }
+  h1 { font-size: clamp(40px, 11vw, 56px); margin-top: 18px; }
+  .giris { font-size: 18px; color: var(--yosun); margin: 14px 0 26px; max-width: 34ch; }
+  .eylemler { display: grid; gap: 12px; }
+  .eylemler .btn { width: 100%; }
+  .kucuk { display: flex; gap: 18px; justify-content: center; margin-top: 16px; font-size: 15px; }
+  .kucuk a { color: var(--yosun); text-underline-offset: 3px; }
+  h2 { font-family: var(--baslik); font-weight: 700; font-size: 24px; letter-spacing: -0.01em; margin: 44px 0 6px; }
+  .not { color: var(--yosun); font-size: 15px; margin: 0 0 14px; }
+  footer { margin-top: 34px; color: var(--yosun); font-size: 13px; }
 </style>
 </head>
 <body>
-  <h1>🎧 AR Müzik Odası</h1>
-  <p>Kapıdan gir, odanın içinde havada süzülen ekranları ellerinle yönet. Android telefonda Chrome ile aç.</p>
-  <div class="kartlar">
-    <a class="kart ana" href="ar/"><b>🚪 AR Deneyimi</b><span>Anahtarı çevir, kapıdan odaya gir, ekranları ellerinle yönet.</span></a>
-    <a class="kart" href="jest-test/"><b>✋ Jest Testi</b><span>Sekiz jesti kameranla dene ve hassasiyeti ayarla.</span></a>
-    <a class="kart" href="ar/?onizleme=1"><b>💻 Bilgisayar önizlemesi</b><span>AR olmadan odayı gez, jestleri butonlarla dene.</span></a>
+<main>
+  <div class="sahne" aria-hidden="true">
+    <svg class="kemer" viewBox="0 0 300 330">
+      <path class="ic" d="M40 330V140a110 110 0 0 1 220 0v190z"/>
+      <path class="sarkit" d="M70 92l8 42 9-46zM112 62l9 58 10-62zM160 58l8 46 10-48zM204 76l9 52 8-50zM236 110l5 28 6-26z"/>
+      <path class="cizgi" d="M40 330V140a110 110 0 0 1 220 0v190"/>
+      <circle class="damla" cx="78" cy="138" r="3"/><circle class="damla" cx="121" cy="124" r="3.5"/>
+      <circle class="damla" cx="168" cy="108" r="3"/><circle class="damla" cx="213" cy="132" r="3.5"/>
+      <circle class="damla" cx="241" cy="142" r="2.5"/>
+      <path d="M40 330h220" stroke="var(--kenar)" stroke-width="2"/>
+    </svg>
   </div>
-  <footer>Mekân Tasarımı · AR projesi</footer>
+
+  <h1 class="baslik">AR Müzik Odası</h1>
+  <p class="giris">Yumruğunla anahtarı çevir, önünde beliren kapıdan yeşil bir mağaraya gir ve müziği ellerinle yönet.</p>
+
+  <div class="eylemler">
+    <a class="btn btn-ana" href="ar/">Odaya gir</a>
+    <a class="btn btn-ikinci" href="jest-test/">Jestleri dene</a>
+  </div>
+  <div class="kucuk"><a href="ar/?onizleme=1">Bilgisayarda gez</a><a href="ar/tani.html">AR uyumluluk testi</a></div>
+
+  <h2>Elinle neler yapabilirsin</h2>
+  <p class="not">Halkalı jestlerde elini yaklaşık bir saniye sabit tut.</p>
+  <ul class="jestler">
+    <li><svg><use href="assets/jestler.svg#j-anahtar"/></svg><div><b>Yumruk yap, bileğini çevir</b><span>Sistemi açar, kapı belirir</span></div></li>
+    <li><svg><use href="assets/jestler.svg#j-kaydir"/></svg><div><b>Açık eli sağa ya da sola kaydır</b><span>Sonraki ya da önceki şarkıyı seçer</span></div></li>
+    <li><svg><use href="assets/jestler.svg#j-cal"/></svg><div><b>Başparmak yukarı</b><span>Seçili şarkıyı çalar</span></div></li>
+    <li><svg><use href="assets/jestler.svg#j-dur"/></svg><div><b>Avucunu kameraya göster</b><span>Şarkıyı durdurur</span></div></li>
+    <li><svg><use href="assets/jestler.svg#j-sev"/></svg><div><b>Seni seviyorum işareti</b><span>Favorilere ekler, kalp çıkar</span></div></li>
+    <li><svg><use href="assets/jestler.svg#j-begenme"/></svg><div><b>Başparmak aşağı</b><span>Favorilerden çıkarır</span></div></li>
+    <li><svg><use href="assets/jestler.svg#j-ses"/></svg><div><b>İşaret parmağını kaldırıp elini yukarı ya da aşağı götür</b><span>Sesi açar ya da kısar</span></div></li>
+  </ul>
+
+  <footer>Mekân tasarımı AR projesi. Müzikler bu proje için üretildi.</footer>
+</main>
 </body>
 </html>

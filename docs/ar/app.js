@@ -141,6 +141,7 @@ const KART_X = (p) => 800 + p * 470;
 function oynaticiCiz(now) {
   const c = oc; c.clearRect(0, 0, 1600, 1000);
   if (!gorseller.filtreler) return;
+  c.shadowColor = 'rgba(0,0,0,.6)'; c.shadowBlur = 28; c.shadowOffsetY = 6;
   c.drawImage(gorseller.filtreler, 70, 60, 420, 420 * gorseller.filtreler.height / gorseller.filtreler.width);
   // kartlar
   const sira = [-2, 2, -1, 1, 0];
@@ -165,7 +166,7 @@ function oynaticiCiz(now) {
     c.globalAlpha = 1;
   }
   // durum etiketi
-  c.font = '600 34px system-ui, sans-serif'; c.textAlign = 'center';
+  c.font = '600 36px Figtree, system-ui, sans-serif'; c.textAlign = 'center';
   let etiket, renk = '#1ED760';
   if (durum.secili !== durum.calan) { etiket = '🚀  Çalmak için fırlat'; renk = '#fff'; }
   else if (durum.durdu) { etiket = '❚❚  Durduruldu'; renk = 'rgba(255,255,255,.75)'; }
@@ -176,7 +177,7 @@ function oynaticiCiz(now) {
   c.fillStyle = 'rgba(255,255,255,.3)'; yuvarlak(c, 200, 700, 1200, 8, 4); c.fill();
   c.fillStyle = '#fff'; yuvarlak(c, 200, 700, 1200 * pr, 8, 4); c.fill();
   c.beginPath(); c.arc(200 + 1200 * pr, 704, 13, 0, 7); c.fill();
-  c.font = '500 26px system-ui, sans-serif'; c.fillStyle = 'rgba(255,255,255,.7)';
+  c.font = '600 27px Figtree, system-ui, sans-serif'; c.fillStyle = 'rgba(255,255,255,.78)';
   const sure = PARCALAR[durum.calan].sure, gecen = pr * sure;
   c.textAlign = 'left'; c.fillText(dk(gecen), 200, 750); c.textAlign = 'right'; c.fillText('-' + dk(sure - gecen), 1400, 750);
   // kontrol çubuğu
@@ -193,7 +194,7 @@ function oynaticiCiz(now) {
     c.globalAlpha = sa > 1400 ? 1 - (sa - 1400) / 400 : 1;
     c.fillStyle = 'rgba(255,255,255,.25)'; yuvarlak(c, 1500, 230, 26, 380, 13); c.fill();
     c.fillStyle = '#1ED760'; yuvarlak(c, 1500, 230 + 380 * (1 - durum.ses / 100), 26, 380 * durum.ses / 100, 13); c.fill();
-    c.fillStyle = '#fff'; c.font = '700 32px system-ui, sans-serif'; c.textAlign = 'center'; c.fillText('%' + durum.ses, 1513, 660);
+    c.fillStyle = '#fff'; c.font = '700 34px Figtree, system-ui, sans-serif'; c.textAlign = 'center'; c.fillText('%' + durum.ses, 1513, 660);
     c.globalAlpha = 1;
   }
   oynaticiTex.needsUpdate = true;
@@ -202,12 +203,12 @@ function yuvarlak(c, x, y, w, h, r) { r = Math.min(r, w / 2, h / 2); c.beginPath
 function dk(s) { s = Math.max(0, Math.round(s)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); }
 
 const oynatici = {
-  sec(yon) { durum.secili = mod(durum.secili + yon); durum.kaydir = yon; durum.sonKaydirma = performance.now(); },
+  sec(yon) { durum.secili = mod(durum.secili + yon); durum.kaydir = yon; durum.sonKaydirma = performance.now(); ipucuGuncelle(); },
   cal() {
     durum.firlat = performance.now();
     if (durum.secili !== durum.calan) { durum.calan = durum.secili; durum.ilerleme = 0; durum.durdu = false; }
     else durum.durdu = false;
-    muzikAyarla();
+    muzikAyarla(); ipucuGuncelle();
   },
   durdur() { durum.durdu = true; durum.durdurAnim = performance.now(); muzikAyarla(); },
   begen(idx) { durum.begeni.add(idx); },
@@ -308,10 +309,12 @@ let animasyon = null; // {t0, sure, guncelle(u), bitti()}
 let sonZemin = null;  // hit-test zemin noktası
 function ipucu(m) { $('ipucu').textContent = m; }
 function ipucuGuncelle() {
-  if (arDurum === 'KILITLI') ipucu('🔑 Yumruk yap ve bileğini çevir');
-  else if (arDurum === 'ACILIYOR') ipucu('Kapı açılıyor…');
-  else if (arDurum === 'KAPANIYOR') ipucu('Kapı kapanıyor…');
-  else ipucu(disarida ? '🚪 Kapıdan içeri yürü' : '👉 Kaydır · 👍 Çal · ✋ Durdur · 🤟 Favori');
+  if (arDurum === 'KILITLI') ipucu('Yumruk yap ve bileğini çevir');
+  else if (arDurum === 'ACILIYOR') ipucu('Kapı açılıyor');
+  else if (arDurum === 'KAPANIYOR') ipucu('Kapı kapanıyor');
+  else if (disarida) ipucu('Kapıdan içeri yürü');
+  else if (durum.secili !== durum.calan) ipucu('Çalmak için başparmak yukarı');
+  else ipucu('Elini kaydırıp şarkı seç');
 }
 function portalYerlestir() {
   const kam = aktifKamera();
@@ -339,7 +342,7 @@ const KAMERA_BOY = 1.45;
 function yuru(iceri, sonra) {
   const bas = camera.position.clone();
   const hedef = iceri ? portal.localToWorld(new THREE.Vector3(0, KAMERA_BOY, -1.0)) : kameraBaslangic.clone();
-  ipucu(iceri ? '🚶 İçeri giriliyor…' : '🚶 Dışarı çıkılıyor…');
+  ipucu(iceri ? 'İçeri giriliyor' : 'Dışarı çıkılıyor');
   yurume = { t0: performance.now(), sure: iceri ? 3200 : 2200, bas, hedef, sonra };
 }
 const kameraBaslangic = new THREE.Vector3(0, KAMERA_BOY, 0);
@@ -613,12 +616,14 @@ function elIsle(img, now, W = img.width, H = img.height) {
     f = analyzeHand(r.landmarks[0], r.worldLandmarks && r.worldLandmarks[0], hd ? hd.categoryName : 'Right', W, H, motor.cfg, kat);
   }
   motor.update(f, now, W, H);
-  $('elDurum').textContent = f ? POSE_TR[f.pose] || 'el' : '✋ el yok';
-  const p = motor.progress, h = $('halka');
+  $('elDurumYazi').textContent = f ? (POSE_TR[f.pose] || 'El') : 'El aranıyor';
+  $('elDurum').dataset.durum = f ? (f.kaynak === 'model' ? 'model' : 'kural') : 'yok';
+  const p = motor.progress, h = $('halkaKutu');
   const val = p.key > 0.02 ? p.key : p.hold;
   if (f && val > 0.02) {
-    h.style.display = 'block'; $('halkaDolu').setAttribute('stroke-dashoffset', (226.2 * (1 - val)).toFixed(1));
-    $('halkaYazi').textContent = p.key > 0.02 ? '🔑' : (GESTURES[p.holdId] ? GESTURES[p.holdId].ikon : '');
+    h.style.display = 'flex'; $('halkaDolu').setAttribute('stroke-dashoffset', (226.2 * (1 - val)).toFixed(1));
+    const g = p.key > 0.02 ? GESTURES.KEY_TURN : GESTURES[p.holdId];
+    $('halkaYazi').textContent = g ? g.ikon : ''; $('halkaAd').textContent = g ? g.islev : '';
   } else h.style.display = 'none';
   if (f) sonEl = { lm: r.landmarks[0], model: f.kaynak === 'model', t: performance.now() };
   if (ONIZLEME === false) gercekElKaresi(f ? r.landmarks[0] : null, img);
@@ -681,7 +686,7 @@ function dongu(t, frame) {
     if (durum.ilerleme >= 1) { durum.ilerleme = 0; durum.calan = mod(durum.calan + 1); if (durum.secili === mod(durum.calan - 1)) durum.secili = durum.calan; muzikAyarla(); }
   }
   if (durum.kaydir !== 0) { durum.kaydir *= Math.pow(0.0005, dt); if (Math.abs(durum.kaydir) < 0.002) durum.kaydir = 0; }
-  if (durum.secili !== durum.calan && now - durum.sonKaydirma > 5000) { const d = mod(durum.calan - durum.secili); durum.secili = durum.calan; durum.kaydir = d <= n / 2 ? 1 : -1; durum.sonKaydirma = now; }
+  if (durum.secili !== durum.calan && now - durum.sonKaydirma > 5000) { const d = mod(durum.calan - durum.secili); durum.secili = durum.calan; durum.kaydir = d <= n / 2 ? 1 : -1; durum.sonKaydirma = now; if (arDurum === 'ACIK') ipucuGuncelle(); }
   if (portal.visible && now - sonCizim > 40) { oynaticiCiz(now); sonCizim = now; }
   // efektler
   for (let i = efektler.length - 1; i >= 0; i--) {
@@ -751,6 +756,7 @@ async function kameraModuBaslat(mesaj) {
   addEventListener('deviceorientation', (e) => { if (e.alpha !== null) jiro = e; });
   try { await navigator.wakeLock?.request('screen'); } catch {}
   arDurum = 'KILITLI'; ipucuGuncelle();
+  if (!store.get('rehberGoruldu', false)) rehber(true);
 }
 const _z = new THREE.Vector3(0, 0, 1), _eu = new THREE.Euler(), _q0 = new THREE.Quaternion(), _q1 = new THREE.Quaternion(-Math.sqrt(0.5), 0, 0, Math.sqrt(0.5));
 let sonVideoZamani = -1;
@@ -769,6 +775,9 @@ function kameraModuKare(now) {
   elIsle(video, now, video.videoWidth, video.videoHeight);
 }
 
+function rehber(ac) { $('rehber').classList.toggle('acik', ac); }
+$('rehberBtn').onclick = () => rehber(!$('rehber').classList.contains('acik'));
+$('rehberKapat').onclick = () => { rehber(false); store.set('rehberGoruldu', true); };
 $('cik').onclick = () => { const s = renderer.xr.getSession(); if (s) s.end(); else location.href = './'; };
 $('debugBtn').onclick = () => { debugAcik = !debugAcik; $('debugPanel').style.display = debugAcik ? 'block' : 'none'; };
 $('debugKamera').onclick = () => { tersCevir = !tersCevir; store.set('kameraTers', tersCevir); };
@@ -781,15 +790,15 @@ async function hazirla() {
     if (!window.isSecureContext) throw new Error('Sayfa HTTPS üzerinden açılmalı.');
     let xrVar = false;
     try { xrVar = !!navigator.xr && await navigator.xr.isSessionSupported('immersive-ar'); } catch {}
-    btn.textContent = 'Model ve oda yükleniyor…';
+    kbtn.textContent = 'Oda yükleniyor…';
     await Promise.all([varliklariYukle(), elModeliYukle()]);
-    kbtn.disabled = false; kbtn.textContent = '📷 Kamera modunda başlat';
+    kbtn.disabled = false; kbtn.textContent = 'Kamerayı başlat';
     kbtn.onclick = async () => {
       kbtn.disabled = true; $('hata').textContent = '';
       try { await kameraModuBaslat(); } catch (e) { console.error(e); kbtn.disabled = false; $('hata').textContent = 'Kamera açılamadı: ' + (e.name === 'NotAllowedError' ? 'kamera izni verilmedi.' : (e.message || e)); }
     };
-    if (!xrVar) { btn.textContent = 'AR bu cihazda yok'; $('hata').textContent = 'Bu telefonda WebXR AR yok. Kamera modunu kullanabilirsin.'; return; }
-    btn.disabled = false; btn.textContent = "AR'ı başlat";
+    if (!xrVar) { btn.textContent = 'Bu telefonda gerçek AR yok'; return; }
+    btn.disabled = false; btn.textContent = 'Gerçek AR ile başlat (ARCore)';
     btn.onclick = async () => {
       btn.disabled = true; $('hata').textContent = '';
       try { await arBaslat(); }
@@ -809,11 +818,11 @@ hazirla();
 // ------------------------------------------------------------------ bilgisayar önizlemesi (AR olmadan, klavye/butonla jest)
 let yaw = 0, pitch = -0.05; const tuslar = new Set();
 function onizlemeBaslat() {
-  $('giris').style.display = 'none'; $('hud').style.display = 'block'; $('elDurum').style.display = 'none'; $('debugBtn').style.display = 'none';
+  $('giris').style.display = 'none'; $('hud').style.display = 'block'; $('elDurum').style.display = 'none'; $('debugBtn').style.display = 'none'; $('rehberBtn').style.display = 'none';
   camera.position.set(0, 1.55, 0.9); camera.rotation.order = 'YXZ';
   const bar = document.createElement('div');
-  bar.style.cssText = 'position:absolute;left:0;right:0;bottom:calc(env(safe-area-inset-bottom) + 60px);display:flex;flex-wrap:wrap;gap:6px;justify-content:center;pointer-events:auto;padding:0 8px';
-  const btn = (etiket, f) => { const b = document.createElement('button'); b.textContent = etiket; b.style.cssText = 'background:rgba(18,18,18,.78);color:#fff;border:0;border-radius:999px;padding:8px 12px;font-size:13px'; b.onclick = f; bar.appendChild(b); };
+  bar.style.cssText = 'position:absolute;left:0;right:0;bottom:calc(env(safe-area-inset-bottom) + 66px);display:flex;flex-wrap:wrap;gap:8px;justify-content:center;pointer-events:auto;padding:0 12px';
+  const btn = (etiket, f) => { const b = document.createElement('button'); b.textContent = etiket; b.className = 'yuzer'; b.style.cssText = 'border:0;border-radius:999px;padding:10px 14px;font:600 14px/1 var(--govde);cursor:pointer'; b.onclick = f; bar.appendChild(b); };
   const j = (id, x, y) => jestGeldi({ ...GESTURES[id], id, t: performance.now(), x, y });
   btn('🔑 Anahtar', () => j('KEY_TURN')); btn('👈', () => j('SWIPE_LEFT')); btn('👉', () => j('SWIPE_RIGHT'));
   btn('👍 Çal', () => j('PLAY')); btn('✋ Durdur', () => j('PAUSE')); btn('🤟 Favori', () => j('LIKE', 0.5, 0.5));

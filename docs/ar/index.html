@@ -3,34 +3,64 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
-<meta name="theme-color" content="#121212">
+<meta name="theme-color" content="#06150d">
 <title>AR Müzik Odası</title>
+<link rel="stylesheet" href="../ortak.css">
 <style>
-  :root { --yesil:#1ED760; --kart:rgba(18,18,18,.72); --soluk:rgba(255,255,255,.62); }
-  * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
-  html,body { margin:0; height:100%; background:#000; color:#fff; font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; overflow:hidden; }
-  canvas#sahne { position:fixed; inset:0; width:100%; height:100%; display:block; }
-  #giris { position:fixed; inset:0; z-index:30; background:#121212; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:14px; padding:28px; text-align:center; }
-  #giris h1 { margin:0; font-size:26px; }
-  #giris p { margin:0; color:var(--soluk); max-width:430px; line-height:1.5; font-size:15px; }
-  #giris ol { text-align:left; color:var(--soluk); max-width:430px; line-height:1.6; font-size:14px; padding-left:20px; margin:4px 0 0; }
-  #baslat { margin-top:10px; padding:14px 34px; border:0; border-radius:999px; background:var(--yesil); color:#000; font-size:17px; font-weight:700; }
-  #baslat:disabled { opacity:.5; }
-  #onizlemeLink { color:var(--soluk); font-size:13px; }
-  #hata { color:#ff8a8a; max-width:430px; font-size:14px; line-height:1.45; }
-  /* AR sırasında DOM katmanı */
-  #hud { position:fixed; inset:0; z-index:20; pointer-events:none; }
-  #ipucu { position:absolute; left:50%; top:calc(env(safe-area-inset-top) + 14px); transform:translateX(-50%); background:var(--kart); padding:9px 16px; border-radius:999px; font-size:15px; white-space:nowrap; max-width:94vw; overflow:hidden; text-overflow:ellipsis; }
-  #elDurum { position:absolute; left:12px; bottom:calc(env(safe-area-inset-bottom) + 14px); background:var(--kart); padding:6px 12px; border-radius:999px; font-size:13px; }
-  #cik { position:absolute; right:12px; bottom:calc(env(safe-area-inset-bottom) + 12px); pointer-events:auto; background:var(--kart); color:#fff; border:0; padding:9px 16px; border-radius:999px; font-size:14px; }
-  #debugBtn { position:absolute; right:12px; top:calc(env(safe-area-inset-top) + 64px); pointer-events:auto; background:var(--kart); color:#fff; border:0; width:34px; height:34px; border-radius:50%; font-size:15px; }
-  #bildirim { position:absolute; left:50%; top:30%; transform:translate(-50%,-50%) scale(.6); opacity:0; text-align:center; transition:opacity .2s, transform .25s cubic-bezier(.2,1.6,.4,1); }
-  #bildirim.goster { opacity:1; transform:translate(-50%,-50%) scale(1); }
-  #bildirim .ikon { font-size:54px; line-height:1; }
-  #bildirim .ad { font-size:19px; font-weight:700; margin-top:4px; text-shadow:0 2px 8px #000; }
-  #halka { position:absolute; left:50%; bottom:calc(env(safe-area-inset-bottom) + 70px); width:74px; height:74px; margin-left:-37px; display:none; }
-  #debugPanel { position:absolute; right:12px; top:calc(env(safe-area-inset-top) + 106px); background:var(--kart); border-radius:10px; padding:8px; font:11px/1.4 ui-monospace,Menlo,monospace; display:none; white-space:pre; }
-  #debugPanel canvas { display:block; width:160px; margin-top:6px; border-radius:6px; }
+  html, body { height: 100%; overflow: hidden; }
+  canvas#sahne { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+
+  /* giriş ekranı */
+  #giris { position: fixed; inset: 0; z-index: 30; background: var(--magara); overflow-y: auto; }
+  #giris .ic { max-width: 480px; margin: 0 auto; padding: calc(env(safe-area-inset-top) + 24px) 22px calc(env(safe-area-inset-bottom) + 32px); }
+  #giris .sahne { width: min(52vw, 200px); margin: 0 auto; }
+  #giris h1 { font-size: clamp(34px, 9.5vw, 46px); margin-top: 16px; }
+  #giris .alt { color: var(--yosun); margin: 10px 0 22px; }
+  .adimlar { list-style: none; margin: 0 0 24px; padding: 0; counter-reset: a; }
+  .adimlar li { counter-increment: a; display: grid; grid-template-columns: 34px 1fr; gap: 12px; padding: 10px 0; align-items: start; }
+  .adimlar li::before { content: counter(a); width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center;
+    font: 700 15px/1 var(--baslik); color: var(--isilti); box-shadow: inset 0 0 0 1.5px var(--isilti-koyu); }
+  .adimlar b { font-weight: 600; }
+  .adimlar span { display: block; color: var(--yosun); font-size: 14px; }
+  #giris .btn { width: 100%; }
+  #giris .eylem { display: grid; gap: 10px; }
+  #hata:not(:empty) { margin-top: 14px; padding: 12px 14px; border-radius: var(--r-s); background: rgba(255,143,143,.08); color: var(--hata); font-size: 14px; box-shadow: inset 0 0 0 1px rgba(255,143,143,.25); }
+  #giris .linkler { display: flex; gap: 18px; justify-content: center; margin-top: 18px; font-size: 14px; }
+  #giris .linkler a { color: var(--yosun); text-underline-offset: 3px; }
+
+  /* AR sırasında ekran üstü katman */
+  #hud { position: fixed; inset: 0; z-index: 20; pointer-events: none; font-family: var(--govde); }
+  .yuzer { background: rgba(6,21,13,.84); box-shadow: inset 0 0 0 1px rgba(147,181,161,.18); color: var(--kirec); }
+  #ipucu { position: absolute; left: 50%; top: calc(env(safe-area-inset-top) + 12px); transform: translateX(-50%);
+    padding: 10px 18px; border-radius: 999px; font-size: 15px; white-space: nowrap; max-width: calc(100vw - 120px); overflow: hidden; text-overflow: ellipsis; }
+  #elDurum { position: absolute; left: 12px; bottom: calc(env(safe-area-inset-bottom) + 14px); padding: 9px 14px 9px 12px; border-radius: 999px; font-size: 14px; display: flex; align-items: center; gap: 8px; }
+  #elDurum::before { content: ''; width: 9px; height: 9px; border-radius: 50%; background: #5d7366; }
+  #elDurum[data-durum="model"]::before { background: var(--isilti); box-shadow: 0 0 0 3px rgba(30,215,96,.22); }
+  #elDurum[data-durum="kural"]::before { background: var(--amber); }
+  .yuvarlak { pointer-events: auto; border: 0; width: 46px; height: 46px; border-radius: 50%; display: grid; place-items: center; font: 600 15px/1 var(--govde); cursor: pointer; }
+  #cik { position: absolute; right: 12px; bottom: calc(env(safe-area-inset-bottom) + 10px); width: auto; padding: 0 18px; border-radius: 999px; display: flex; gap: 8px; }
+  #rehberBtn { position: absolute; right: 12px; top: calc(env(safe-area-inset-top) + 8px); font-size: 20px; }
+  #debugBtn { position: absolute; left: 12px; top: calc(env(safe-area-inset-top) + 12px); width: 36px; height: 36px; font-size: 14px; color: var(--yosun); opacity: .7; }
+  #halkaKutu { position: absolute; left: 50%; bottom: calc(env(safe-area-inset-bottom) + 72px); transform: translateX(-50%); display: none; flex-direction: column; align-items: center; gap: 6px; }
+  #halka { width: 84px; height: 84px; }
+  #halkaAd { padding: 5px 12px; border-radius: 999px; font-size: 13px; }
+  #bildirim { position: absolute; left: 50%; top: 32%; transform: translate(-50%, -50%) scale(.85); opacity: 0; display: flex; flex-direction: column; align-items: center; gap: 10px;
+    transition: opacity .18s ease, transform .28s cubic-bezier(.2,1.5,.4,1); }
+  #bildirim.goster { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+  #bildirim .ikon { width: 78px; height: 78px; border-radius: 50%; display: grid; place-items: center; font-size: 38px; background: var(--isilti); box-shadow: 0 0 0 8px rgba(30,215,96,.18); }
+  #bildirim .ad { font: 700 19px/1.2 var(--baslik); padding: 7px 16px; border-radius: 999px; }
+  #debugPanel { position: absolute; left: 12px; top: calc(env(safe-area-inset-top) + 62px); border-radius: var(--r-s); padding: 10px; font: 11px/1.45 ui-monospace, Menlo, monospace; display: none; white-space: pre; pointer-events: auto; }
+  #debugPanel canvas { display: block; width: 160px; margin-top: 6px; border-radius: 6px; }
+
+  /* jest rehberi */
+  #rehber { position: absolute; inset: auto 0 0 0; z-index: 5; pointer-events: auto; background: var(--kaya); border-radius: var(--r-l) var(--r-l) 0 0; padding: 18px 20px 0;
+    max-height: 78vh; overflow-y: auto; transform: translateY(105%); transition: transform .3s cubic-bezier(.2,.8,.2,1); }
+  #rehber.acik { transform: none; }
+  #rehber .tutamak { width: 40px; height: 4px; border-radius: 2px; background: var(--kenar); margin: 0 auto 12px; }
+  #rehber h2 { font: 700 22px/1.1 var(--baslik); margin: 0 0 4px; }
+  #rehber p { margin: 0 0 8px; color: var(--yosun); font-size: 14px; }
+  #rehber .alt-bar { position: sticky; bottom: 0; background: var(--kaya); padding: 14px 0 calc(env(safe-area-inset-bottom) + 16px); }
+  #rehber .btn { width: 100%; }
 </style>
 <script type="importmap">
 { "imports": {
@@ -44,30 +74,59 @@
 
 <div id="hud">
   <canvas id="elKatman" style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none"></canvas>
-  <div id="ipucu">Hazırlanıyor…</div>
-  <div id="elDurum">✋ el yok</div>
-  <svg id="halka" viewBox="0 0 86 86"><circle cx="43" cy="43" r="36" fill="rgba(0,0,0,.35)" stroke="rgba(255,255,255,.3)" stroke-width="7"/><circle id="halkaDolu" cx="43" cy="43" r="36" fill="none" stroke="#1ED760" stroke-width="7" stroke-linecap="round" stroke-dasharray="226.2" stroke-dashoffset="226.2" transform="rotate(-90 43 43)"/><text id="halkaYazi" x="43" y="51" text-anchor="middle" font-size="24"></text></svg>
-  <div id="bildirim"><div class="ikon"></div><div class="ad"></div></div>
-  <button id="debugBtn" aria-label="Ölçümler">ⓘ</button>
-  <div id="debugPanel"><span id="debugYazi"></span><canvas id="debugKamera"></canvas></div>
-  <button id="cik">Çık</button>
+  <div id="ipucu" class="yuzer">Hazırlanıyor…</div>
+  <div id="elDurum" class="yuzer" data-durum="yok"><span id="elDurumYazi">El aranıyor</span></div>
+  <div id="halkaKutu">
+    <svg id="halka" viewBox="0 0 86 86"><circle cx="43" cy="43" r="36" fill="rgba(6,21,13,.84)" stroke="rgba(147,181,161,.25)" stroke-width="6"/><circle id="halkaDolu" cx="43" cy="43" r="36" fill="none" stroke="#1ED760" stroke-width="6" stroke-linecap="round" stroke-dasharray="226.2" stroke-dashoffset="226.2" transform="rotate(-90 43 43)"/><text id="halkaYazi" x="43" y="52" text-anchor="middle" font-size="26"></text></svg>
+    <div id="halkaAd" class="yuzer"></div>
+  </div>
+  <div id="bildirim"><div class="ikon"></div><div class="ad yuzer"></div></div>
+  <button id="debugBtn" class="yuvarlak yuzer" aria-label="Ölçümleri göster">i</button>
+  <div id="debugPanel" class="yuzer"><span id="debugYazi"></span><canvas id="debugKamera"></canvas></div>
+  <button id="rehberBtn" class="yuvarlak yuzer" aria-label="Jest rehberini aç">?</button>
+  <button id="cik" class="yuvarlak yuzer" aria-label="Deneyimden çık"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 3l10 10M13 3L3 13" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>Çık</button>
+  <section id="rehber" class="yuzer" aria-label="Jest rehberi">
+    <div class="tutamak"></div>
+    <h2>Jestler</h2>
+    <p>Halkalı jestlerde halka dolana kadar elini sabit tut.</p>
+    <ul class="jestler">
+      <li><svg><use href="../assets/jestler.svg#j-anahtar"/></svg><div><b>Yumruk yap, bileğini çevir</b><span>Sistemi açar</span></div></li>
+      <li><svg><use href="../assets/jestler.svg#j-kaydir"/></svg><div><b>Açık eli sağa ya da sola kaydır</b><span>Şarkı seçer</span></div></li>
+      <li><svg><use href="../assets/jestler.svg#j-cal"/></svg><div><b>Başparmak yukarı</b><span>Çalar</span></div></li>
+      <li><svg><use href="../assets/jestler.svg#j-dur"/></svg><div><b>Avucunu kameraya göster</b><span>Durdurur</span></div></li>
+      <li><svg><use href="../assets/jestler.svg#j-sev"/></svg><div><b>Seni seviyorum işareti</b><span>Favorilere ekler</span></div></li>
+      <li><svg><use href="../assets/jestler.svg#j-begenme"/></svg><div><b>Başparmak aşağı</b><span>Favorilerden çıkarır</span></div></li>
+      <li><svg><use href="../assets/jestler.svg#j-ses"/></svg><div><b>İşaret parmağı, el yukarı ya da aşağı</b><span>Sesi açar ya da kısar</span></div></li>
+    </ul>
+    <div class="alt-bar"><button class="btn btn-ana" id="rehberKapat">Anladım</button></div>
+  </section>
 </div>
 
 <div id="giris">
-  <h1>🚪 AR Müzik Odası</h1>
-  <p>Android telefonda Chrome ile aç. Geniş, düz zeminli bir alanda başla.</p>
-  <ol>
-    <li>"AR'ı başlat"a bas, telefonu biraz yere doğru tut.</li>
-    <li><b>Yumruk yap ve bileğini çevir</b> 🔑 → önünde bir kapı belirir.</li>
-    <li>Kapıdan <b>içeri gir</b>, ekranları ellerinle yönet: açık el sağa/sola → şarkı seç · 👍 → çal · ✋ → durdur · 🤟 → favori · 👎 → favoriden çıkar · ☝️ yukarı/aşağı → ses. Tutulan jestlerde halka dolunca jest gerçekleşir.</li>
-    <li>Çıkmak için sağ alttaki <b>Çık</b> butonuna bas.</li>
-  </ol>
-  <button id="baslat" disabled>Yükleniyor…</button>
-  <button id="kameraBaslat" disabled style="padding:11px 24px;border:0;border-radius:999px;background:#2a2a2a;color:#fff;font-size:15px">📷 Kamera modu (yükleniyor…)</button>
-  <p style="font-size:12px">Kamera modu: AR desteklemeyen telefonlarda da çalışır; kapıdan içeri otomatik geçilir, odaya telefonu çevirerek bakılır.</p>
-  <div id="hata"></div>
-  <a id="onizlemeLink" href="?onizleme=1">Bilgisayarda önizleme (AR olmadan)</a>
-  <a id="taniLink" href="tani.html" style="color:rgba(255,255,255,.62);font-size:13px">🔧 AR tanı testi</a>
+  <div class="ic">
+    <div class="sahne" aria-hidden="true">
+      <svg class="kemer" viewBox="0 0 300 330">
+        <path class="ic" d="M40 330V140a110 110 0 0 1 220 0v190z"/>
+        <path class="sarkit" d="M70 92l8 42 9-46zM112 62l9 58 10-62zM160 58l8 46 10-48zM204 76l9 52 8-50zM236 110l5 28 6-26z"/>
+        <path class="cizgi" d="M40 330V140a110 110 0 0 1 220 0v190"/>
+        <circle class="damla" cx="78" cy="138" r="3"/><circle class="damla" cx="121" cy="124" r="3.5"/>
+        <circle class="damla" cx="168" cy="108" r="3"/><circle class="damla" cx="213" cy="132" r="3.5"/>
+      </svg>
+    </div>
+    <h1 class="baslik">Odaya girmeye hazır mısın?</h1>
+    <p class="alt">Önünde biraz boş alan olsun, telefonu bir elinle tut.</p>
+    <ol class="adimlar">
+      <li><div><b>Kamerayı başlat</b><span>Kamera iznini ver; oda ve el takibi yüklenir.</span></div></li>
+      <li><div><b>Yumruk yap, bileğini çevir</b><span>Anahtarı çevirir gibi. Önünde kapı belirir.</span></div></li>
+      <li><div><b>İçeri gir, ellerinle yönet</b><span>Jestleri görmek için sağ üstteki soru işaretine dokun.</span></div></li>
+    </ol>
+    <div class="eylem">
+      <button id="kameraBaslat" class="btn btn-ana" disabled>Oda yükleniyor…</button>
+      <button id="baslat" class="btn btn-ikinci" disabled>Gerçek AR kontrol ediliyor…</button>
+    </div>
+    <div id="hata"></div>
+    <div class="linkler"><a id="onizlemeLink" href="?onizleme=1">Bilgisayarda gez</a><a id="taniLink" href="tani.html">AR uyumluluk testi</a><a href="../">Ana sayfa</a></div>
+  </div>
 </div>
 
 <script type="module" src="./app.js"></script>
