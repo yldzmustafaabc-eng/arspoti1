@@ -468,7 +468,7 @@ const elCizgiler = EL_CIZGILER.map(c => {
   hale.renderOrder = 900; cekirdek.renderOrder = 901;
   return { ...c, geo, parca, dizi: new Float32Array(parca * 3) };
 });
-const elUclar = [4, 8, 12, 16, 20].map(() => { const m = new THREE.Mesh(new THREE.SphereGeometry(0.0055, 12, 8), elEklemMat); m.renderOrder = 902; m.frustumCulled = false; elGrup.add(m); return m; });
+const elUclar = [4, 8, 12, 16, 20].map(() => { const m = new THREE.Mesh(new THREE.SphereGeometry(0.0028, 12, 8), elEklemMat); m.renderOrder = 902; m.frustumCulled = false; elGrup.add(m); return m; });
 function egriYaz(c, P) {
   const n = c.n, k = n.length, d = c.dizi; let i = 0;
   const al = (j) => P[n[c.kapali ? (j + k) % k : Math.max(0, Math.min(k - 1, j))]];
