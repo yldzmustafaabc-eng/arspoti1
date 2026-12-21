@@ -24,14 +24,14 @@ Mekân tasarımı dersi için bir AR projesi. Telefonun kamerasında yumruğunla
 | 6 | Başparmak aşağı (1 sn tut) | Favorilerden çıkarır, kalp kırılır |
 | 7 | İşaret parmağı yukarı, el yukarı / aşağı | Sesi açar / kısar (±%10) |
 
-Tutma jestlerinde elin yanında bir halka dolar; dolunca jest gerçekleşir.
+Tutma jestlerinde eli yaklaşık bir saniye sabit tutmak yeterli; jest gerçekleşince telefon kısa bir titreşim verir. Deneyim sırasında ekranda jest göstergesi yoktur, ekranda yalnızca 3D elin ve oda görünür.
 
 ## Mekân
 
 - **Oda:** 4,20 × 3,60 m, tavan 2,80 m. Sıfır noktası kapı eşiğinin ortası; kapı 90 × 210 cm.
 - **Mağara:** 95 sarkıt, 40 dikit, köşelerde 3 sütun. Kayalar koyu yeşil, sarkıt uçları parlayan Spotify yeşili.
 - **Ekranlar:** Kapıdan bakınca solda kütüphane, sağda oynatıcı; 1,5 m yükseklikte, girişe 36° dönük, havada süzülür. Sarkıtlar ekranların görüş alanını ve yürüme yolunu kapatmayacak şekilde yerleştirildi.
-- **Eller:** Mağaranın içindeyken kullanıcının gerçek eli kamera görüntüsünden kesilip sahnenin önüne yerleştirilir.
+- **Eller:** Kullanıcının eli, el takibinin bulduğu 21 noktayla anlık olarak bükülen gerçekçi bir 3D el modeli olarak görünür (sağ ve sol el ayrı modeller).
 
 ## Çalışma kipleri
 
@@ -51,6 +51,7 @@ Tutma jestlerinde elin yanında bir halka dolar; dolunca jest gerçekleşir.
 | `assets/ekranlar/` | Havada süzülen ekranların görselleri |
 | `assets/muzik/` | Bu proje için üretilmiş üç telifsiz parça |
 | `assets/jestler.svg` | Jest piktogramları |
+| `assets/el/` | 3D el modelleri (WebXR Input Profiles, MIT lisansı) |
 | `kaynak/blender/` | Blender dosyaları: ilk ahşap oda, 3D kalp, soyut tablo |
 | `kaynak/uretim/` | Mağarayı ve müzikleri üreten Python betikleri |
 | `kaynak/testler/` | Jest motorunun sentetik el verisiyle testleri (`node jest_testleri.mjs`) |

@@ -402,6 +402,7 @@ const motor = new GestureEngine({ onGesture: jestGeldi, mirrored: false, cfg: { 
 
 // ------------------------------------------------------------------ yükleme
 async function varliklariYukle() {
+  elModelleriniYukle().catch(e => console.warn('el modeli yüklenemedi', e));
   const loader = new GLTFLoader();
   const [oda, kalp] = await Promise.all([
     loader.loadAsync(A + 'modeller/muzik_odasi_magara.glb'),
@@ -441,109 +442,79 @@ async function elModeliYukle() {
   catch (e) { console.warn('GPU yok, CPU', e); landmarker = await GestureRecognizer.createFromOptions(vision, ops('CPU')); }
 }
 
-// ------------------------------------------------------------------ 3D el modeli (kameranın önünde, her şeyin üstünde çizilir)
-const EL_BAG = [[0,1],[1,2],[2,3],[3,4],[0,5],[5,6],[6,7],[7,8],[5,9],[9,10],[10,11],[11,12],[9,13],[13,14],[14,15],[15,16],[13,17],[17,18],[18,19],[19,20],[0,17]];
+// ------------------------------------------------------------------ 3D el modeli (WebXR generic-hand, MediaPipe noktalarıyla sürülür)
+const EL_EKLEMLER = ['wrist',
+  'thumb-metacarpal', 'thumb-phalanx-proximal', 'thumb-phalanx-distal', 'thumb-tip',
+  'index-finger-metacarpal', 'index-finger-phalanx-proximal', 'index-finger-phalanx-intermediate', 'index-finger-phalanx-distal', 'index-finger-tip',
+  'middle-finger-metacarpal', 'middle-finger-phalanx-proximal', 'middle-finger-phalanx-intermediate', 'middle-finger-phalanx-distal', 'middle-finger-tip',
+  'ring-finger-metacarpal', 'ring-finger-phalanx-proximal', 'ring-finger-phalanx-intermediate', 'ring-finger-phalanx-distal', 'ring-finger-tip',
+  'pinky-finger-metacarpal', 'pinky-finger-phalanx-proximal', 'pinky-finger-phalanx-intermediate', 'pinky-finger-phalanx-distal', 'pinky-finger-tip'];
+// her XR eklemi için MediaPipe noktası; metakarpal = bilekten parmak köküne %30
+const EL_ESLE = [[0], [1], [2], [3], [4], [0, 5], [5], [6], [7], [8], [0, 9], [9], [10], [11], [12], [0, 13], [13], [14], [15], [16], [0, 17], [17], [18], [19], [20]];
+const EL_COCUK = [10, 2, 3, 4, -3, 6, 7, 8, 9, -8, 11, 12, 13, 14, -13, 16, 17, 18, 19, -18, 21, 22, 23, 24, -23]; // negatif: uç, ters yön
 const elGrup = new THREE.Group(); camera.add(elGrup); elGrup.visible = false;
-const elMatEklem = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.95, depthTest: false, depthWrite: false, toneMapped: false });
-const elMatKemik = new THREE.MeshBasicMaterial({ color: 0x1ED760, transparent: true, opacity: 0.8, depthTest: false, depthWrite: false, toneMapped: false });
-const elMatAvuc = new THREE.MeshBasicMaterial({ color: 0x1ED760, transparent: true, opacity: 0.28, depthTest: false, depthWrite: false, side: THREE.DoubleSide, toneMapped: false });
-const eklemGeo = new THREE.SphereGeometry(1, 14, 10), kemikGeo = new THREE.CylinderGeometry(1, 1, 1, 10, 1, true);
-const eklemler = [], kemikler = [];
-for (let i = 0; i < 21; i++) { const m = new THREE.Mesh(eklemGeo, elMatEklem); m.renderOrder = 1001; elGrup.add(m); eklemler.push(m); }
-for (let i = 0; i < EL_BAG.length; i++) { const m = new THREE.Mesh(kemikGeo, elMatKemik); m.renderOrder = 1000; elGrup.add(m); kemikler.push(m); }
-const avucGeo = new THREE.BufferGeometry(); avucGeo.setAttribute('position', new THREE.Float32BufferAttribute(new Float32Array(6 * 3 * 3), 3));
-const avuc = new THREE.Mesh(avucGeo, elMatAvuc); avuc.renderOrder = 999; elGrup.add(avuc);
-const AVUC_UCGEN = [[0, 1, 5], [0, 5, 9], [0, 9, 13], [0, 13, 17], [1, 2, 5], [5, 9, 13]];
-let sonEl = null; const elHedef = Array.from({ length: 21 }, () => new THREE.Vector3()), elKonum = Array.from({ length: 21 }, () => new THREE.Vector3());
-let elIlk = true, elGorunurluk = 0;
-const _v = new THREE.Vector3(), _y = new THREE.Vector3(0, 1, 0), _q = new THREE.Quaternion();
+const elModel = { left: null, right: null }, elKemik = { left: [], right: [] };
+const elMat = new THREE.MeshStandardMaterial({ color: 0xd8a586, roughness: 0.62, metalness: 0, transparent: true, opacity: 1 });
+async function elModelleriniYukle() {
+  const loader = new GLTFLoader();
+  for (const taraf of ['left', 'right']) {
+    const g = await loader.loadAsync(A + 'el/' + taraf + '.glb');
+    const kok = g.scene.children[0];
+    kok.traverse(o => { if (o.isSkinnedMesh || o.isMesh) { o.frustumCulled = false; o.material = elMat; o.renderOrder = 900; } });
+    elKemik[taraf] = EL_EKLEMLER.map(n => kok.getObjectByName(n));
+    kok.visible = false; elGrup.add(kok); elModel[taraf] = kok;
+  }
+}
+let sonEl = null, elGorunurluk = 0;
+const elP = Array.from({ length: 21 }, () => new THREE.Vector3());
+const elJ = Array.from({ length: 25 }, () => new THREE.Vector3()), elJh = Array.from({ length: 25 }, () => new THREE.Vector3());
+let elIlk = true;
+const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _x = new THREE.Vector3(), _yv = new THREE.Vector3(), _zv = new THREE.Vector3(), _m = new THREE.Matrix4(), _c = new THREE.Vector3(), _t = new THREE.Vector3();
 function elModeliGuncelle(dt) {
   const kam = aktifKamera();
-  const var_ = sonEl && performance.now() - sonEl.t < 350;
+  const var_ = sonEl && performance.now() - sonEl.t < 350 && elModel.right;
   elGorunurluk += ((var_ ? 1 : 0) - elGorunurluk) * Math.min(1, dt * 10);
-  elGrup.visible = elGorunurluk > 0.02;
+  elGrup.visible = elGorunurluk > 0.02; elMat.opacity = Math.min(1, elGorunurluk * 1.2);
   if (!elGrup.visible) { elIlk = true; return; }
-  if (var_) {
-    const UZ = 0.4; // kameradan 40 cm önde
-    for (let i = 0; i < 21; i++) {
-      let nx = sonEl.lm[i].x, ny = sonEl.lm[i].y;
-      if (MOD === 'kamera') { const e = videoEkrana(nx, ny); nx = e.x / innerWidth; ny = e.y / innerHeight; }
-      _v.set(nx * 2 - 1, 1 - ny * 2, 0.5).applyMatrix4(kam.projectionMatrixInverse);
-      _v.multiplyScalar(UZ / -_v.z);
-      _v.z += (sonEl.lm[i].z || 0) * 0.25;
-      elHedef[i].copy(_v);
-    }
-    const k = elIlk ? 1 : Math.min(1, dt * 22); elIlk = false;
-    for (let i = 0; i < 21; i++) elKonum[i].lerp(elHedef[i], k);
-  }
-  const avucBoy = elKonum[0].distanceTo(elKonum[9]) || 0.03;
-  elMatEklem.opacity = 0.95 * elGorunurluk; elMatKemik.opacity = 0.8 * elGorunurluk; elMatAvuc.opacity = 0.28 * elGorunurluk;
-  elMatKemik.color.set(sonEl && sonEl.model ? 0x1ED760 : 0xffb36b);
-  for (let i = 0; i < 21; i++) { eklemler[i].position.copy(elKonum[i]); eklemler[i].scale.setScalar(avucBoy * ([4, 8, 12, 16, 20].includes(i) ? 0.11 : 0.085)); }
-  EL_BAG.forEach(([a, b], i) => {
-    const m = kemikler[i], A = elKonum[a], B = elKonum[b];
-    m.position.addVectors(A, B).multiplyScalar(0.5);
-    _v.subVectors(B, A); const L = _v.length() || 1e-4;
-    m.quaternion.copy(_q.setFromUnitVectors(_y, _v.normalize()));
-    m.scale.set(avucBoy * 0.055, L, avucBoy * 0.055);
-  });
-  const pos = avucGeo.attributes.position;
-  AVUC_UCGEN.forEach((tri, i) => tri.forEach((idx, j) => pos.setXYZ(i * 3 + j, elKonum[idx].x, elKonum[idx].y, elKonum[idx].z)));
-  pos.needsUpdate = true; avucGeo.computeBoundingSphere();
-}
-
-// ------------------------------------------------------------------ gerçek el: kamera görüntüsünden elin kendisini kesip sanal sahnenin üstüne koy
-const elMaske = document.createElement('canvas'), emk = elMaske.getContext('2d');
-const elResim = document.createElement('canvas'), erk = elResim.getContext('2d');
-const xrKaynak = document.createElement('canvas'), xrk = xrKaynak.getContext('2d');
-let elKutu = null, sonElZamani = -1e9;
-const PARMAKLAR = [[1, 2, 3, 4], [5, 6, 7, 8], [9, 10, 11, 12], [13, 14, 15, 16], [17, 18, 19, 20]];
-function gercekElCiz(lm, kaynak, ekrana, kaynagaOlcek) {
-  // lm: 0..1 görüntü koordinatları; ekrana(nx,ny) → ekran px; kaynagaOlcek: ekran px → kaynak px dönüşümü {o, ox, oy}
-  const p = lm.map(q => ekrana(q.x, q.y));
-  const L = Math.hypot(p[9].x - p[0].x, p[9].y - p[0].y) || 40;          // avuç boyu (px)
-  const kol = { x: p[0].x - (p[9].x - p[0].x) * 0.9, y: p[0].y - (p[9].y - p[0].y) * 0.9 }; // bilekten kola doğru
-  const pts = [...p, kol];
-  let x0 = Math.min(...pts.map(q => q.x)), y0 = Math.min(...pts.map(q => q.y)), x1 = Math.max(...pts.map(q => q.x)), y1 = Math.max(...pts.map(q => q.y));
-  const pad = L * 0.45; x0 = Math.max(0, Math.floor(x0 - pad)); y0 = Math.max(0, Math.floor(y0 - pad)); x1 = Math.min(innerWidth, Math.ceil(x1 + pad)); y1 = Math.min(innerHeight, Math.ceil(y1 + pad));
-  const w = x1 - x0, h = y1 - y0; if (w < 8 || h < 8) return;
-  elMaske.width = elResim.width = w; elMaske.height = elResim.height = h;
-  // maske: avuç + parmaklar + bilek, yumuşak kenarlı
-  emk.clearRect(0, 0, w, h); emk.save(); emk.translate(-x0, -y0);
-  emk.fillStyle = emk.strokeStyle = '#fff'; emk.lineCap = emk.lineJoin = 'round';
-  emk.beginPath(); [0, 1, 2, 5, 9, 13, 17].forEach((i, k) => k ? emk.lineTo(p[i].x, p[i].y) : emk.moveTo(p[i].x, p[i].y)); emk.closePath();
-  emk.lineWidth = L * 0.42; emk.fill(); emk.stroke();
-  PARMAKLAR.forEach((f, k) => {
-    emk.lineWidth = L * (k === 0 ? 0.36 : k === 4 ? 0.26 : 0.31);
-    emk.beginPath(); emk.moveTo(p[f[0]].x, p[f[0]].y); for (const i of f.slice(1)) emk.lineTo(p[i].x, p[i].y); emk.stroke();
-  });
-  const g = emk.createLinearGradient(p[0].x, p[0].y, kol.x, kol.y); g.addColorStop(0, '#fff'); g.addColorStop(1, 'rgba(255,255,255,0)');
-  emk.strokeStyle = g; emk.lineWidth = L * 0.75; emk.beginPath(); emk.moveTo(p[0].x, p[0].y); emk.lineTo(kol.x, kol.y); emk.stroke();
-  emk.restore();
-  // elin görüntüsü: kaynaktan ilgili bölgeyi kopyala, maskeyle kes
-  const { o, ox, oy } = kaynagaOlcek;
-  erk.globalCompositeOperation = 'source-over'; erk.filter = 'none'; erk.clearRect(0, 0, w, h);
-  erk.drawImage(kaynak, (x0 - ox) / o, (y0 - oy) / o, w / o, h / o, 0, 0, w, h);
-  erk.globalCompositeOperation = 'destination-in'; erk.filter = `blur(${Math.max(1.5, L * 0.04).toFixed(1)}px)`;
-  erk.drawImage(elMaske, 0, 0);
-  erk.globalCompositeOperation = 'source-over'; erk.filter = 'none';
-  elKutu = { x: x0, y: y0 }; sonElZamani = performance.now();
-  gercekElGoster();
-}
-function gercekElGoster() {
-  const c = $('elKatman'); if (c.width !== innerWidth || c.height !== innerHeight) { c.width = innerWidth; c.height = innerHeight; }
-  const x = c.getContext('2d'); x.clearRect(0, 0, c.width, c.height);
-  if (elKutu && performance.now() - sonElZamani < 300) x.drawImage(elResim, elKutu.x, elKutu.y);
-}
-function gercekElKaresi(lm, img) {
-  if (!lm) { if (elKutu && performance.now() - sonElZamani > 300) { elKutu = null; gercekElGoster(); } return; }
-  if (MOD === 'kamera') {
-    const vw = video.videoWidth, vh = video.videoHeight, o = Math.max(innerWidth / vw, innerHeight / vh);
-    gercekElCiz(lm, video, videoEkrana, { o, ox: (innerWidth - vw * o) / 2, oy: (innerHeight - vh * o) / 2 });
-  } else if (img instanceof ImageData) { // AR: kamera görüntüsü görünümle hizalı, ekranı tamamen kaplar
-    if (xrKaynak.width !== img.width || xrKaynak.height !== img.height) { xrKaynak.width = img.width; xrKaynak.height = img.height; }
-    xrk.putImageData(img, 0, 0);
-    gercekElCiz(lm, xrKaynak, (nx, ny) => ({ x: nx * innerWidth, y: ny * innerHeight }), { o: innerWidth / img.width, ox: 0, oy: 0 });
+  if (!var_) return;
+  const { lm, wl } = sonEl;
+  const ekran = (q) => MOD === 'kamera' ? videoEkrana(q.x, q.y) : { x: q.x * innerWidth, y: q.y * innerHeight };
+  // 3D şekil: dünya noktaları (metre, x sağ, y aşağı, z ileri) → kamera uzayı
+  const kaynak = (wl && wl.length === 21) ? wl : lm.map(q => ({ x: q.x * 0.6, y: q.y * 0.6, z: (q.z || 0) * 0.6 }));
+  for (let i = 0; i < 21; i++) elP[i].set(kaynak[i].x, -kaynak[i].y, -kaynak[i].z);
+  // derinlik: ekrandaki avuç boyu ile gerçek avuç boyundan
+  const e0 = ekran(lm[0]), e9 = ekran(lm[9]);
+  const pikselBoy = Math.hypot(e9.x - e0.x, e9.y - e0.y) || 1, gercekBoy = elP[0].distanceTo(elP[9]) || 0.085;
+  const fov = (kam.fov !== undefined ? kam.fov : 2 * Math.atan(1 / kam.projectionMatrix.elements[5]) * 180 / Math.PI) * Math.PI / 180;
+  const fPx = (innerHeight / 2) / Math.tan(fov / 2);
+  const derinlik = THREE.MathUtils.clamp(fPx * gercekBoy / pikselBoy, 0.18, 1.2);
+  const mi = [0, 5, 9, 13, 17];
+  let mx = 0, my = 0; for (const i of mi) { const e = ekran(lm[i]); mx += e.x / 5; my += e.y / 5; }
+  _t.set((mx / innerWidth) * 2 - 1, 1 - (my / innerHeight) * 2, 0.5).applyMatrix4(kam.projectionMatrixInverse);
+  _t.multiplyScalar(derinlik / -_t.z);
+  _c.set(0, 0, 0); for (const i of mi) _c.add(elP[i]); _c.multiplyScalar(1 / 5);
+  for (let i = 0; i < 21; i++) elP[i].sub(_c).add(_t);
+  // XR eklem konumları (yumuşatılmış)
+  EL_ESLE.forEach((m, j) => { if (m.length === 1) elJh[j].copy(elP[m[0]]); else elJh[j].lerpVectors(elP[m[0]], elP[m[1]], 0.3); });
+  const k = elIlk ? 1 : Math.min(1, dt * 20); elIlk = false;
+  for (let j = 0; j < 25; j++) elJ[j].lerp(elJh[j], k);
+  // el tarafı: MediaPipe etiketi arka kamerada ters gelir
+  const taraf = sonEl.etiket === 'Left' ? 'right' : 'left'; // arka kamera ayna değil
+  elModel.left.visible = taraf === 'left'; elModel.right.visible = taraf === 'right';
+  // avuç sırtı yönü
+  _a.subVectors(elJ[6], elJ[21]);  // serçe → işaret (başparmak tarafı)
+  _b.subVectors(elJ[11], elJ[0]);  // bilek → orta parmak
+  const sirt = new THREE.Vector3().crossVectors(_a, _b).normalize(); if (taraf === 'right') sirt.negate();
+  const kemik = elKemik[taraf];
+  for (let j = 0; j < 25; j++) {
+    const bn = kemik[j]; if (!bn) continue;
+    const c = EL_COCUK[j];
+    if (c >= 0) _zv.subVectors(elJ[j], elJ[c]); else _zv.subVectors(elJ[-c], elJ[j]);
+    if (_zv.lengthSq() < 1e-10) _zv.set(0, 0, 1); _zv.normalize();
+    _yv.copy(sirt).addScaledVector(_zv, -sirt.dot(_zv)); if (_yv.lengthSq() < 1e-8) _yv.set(0, 1, 0); _yv.normalize();
+    _x.crossVectors(_yv, _zv).normalize();
+    _m.makeBasis(_x, _yv, _zv);
+    bn.position.copy(elJ[j]); bn.quaternion.setFromRotationMatrix(_m);
   }
 }
 
@@ -625,8 +596,7 @@ function elIsle(img, now, W = img.width, H = img.height) {
     const g = p.key > 0.02 ? GESTURES.KEY_TURN : GESTURES[p.holdId];
     $('halkaYazi').textContent = g ? g.ikon : ''; $('halkaAd').textContent = g ? g.islev : '';
   } else h.style.display = 'none';
-  if (f) sonEl = { lm: r.landmarks[0], model: f.kaynak === 'model', t: performance.now() };
-  if (ONIZLEME === false) gercekElKaresi(f ? r.landmarks[0] : null, img);
+  if (f) sonEl = { lm: r.landmarks[0], wl: r.worldLandmarks && r.worldLandmarks[0], etiket: hd ? hd.categoryName : 'Right', t: performance.now() };
   if (debugAcik && img instanceof ImageData) {
     const dc = $('debugKamera'); dc.width = img.width; dc.height = img.height; const dx = dc.getContext('2d'); dx.putImageData(img, 0, 0);
     if (f) { dx.fillStyle = '#1ED760'; for (const q of r.landmarks[0]) { dx.beginPath(); dx.arc(q.x * img.width, q.y * img.height, 3, 0, 7); dx.fill(); } }
@@ -697,8 +667,7 @@ function dongu(t, frame) {
   }
   if (now - bildirimZaman > 1100) $('bildirim').classList.remove('goster');
   if (ONIZLEME) onizlemeHareket(dt);
-  if (ONIZLEME) elModeliGuncelle(dt); // gerçek kamerada elin kendisi görünür; 3D el yalnızca önizlemede
-  else if (elKutu && performance.now() - sonElZamani > 300) { elKutu = null; gercekElGoster(); }
+  elModeliGuncelle(dt);
   renderer.render(scene, camera);
 }
 
@@ -756,7 +725,6 @@ async function kameraModuBaslat(mesaj) {
   addEventListener('deviceorientation', (e) => { if (e.alpha !== null) jiro = e; });
   try { await navigator.wakeLock?.request('screen'); } catch {}
   arDurum = 'KILITLI'; ipucuGuncelle();
-  if (!store.get('rehberGoruldu', false)) rehber(true);
 }
 const _z = new THREE.Vector3(0, 0, 1), _eu = new THREE.Euler(), _q0 = new THREE.Quaternion(), _q1 = new THREE.Quaternion(-Math.sqrt(0.5), 0, 0, Math.sqrt(0.5));
 let sonVideoZamani = -1;
@@ -860,4 +828,4 @@ function onizlemeHareket(dt) {
   camera.updateMatrixWorld();
 }
 // test kancası
-window.__ar = { muzik, get muzikVar() { return muzikVar; }, elVer: (lm) => { sonEl = { lm, model: true, t: performance.now() }; }, get animasyon() { return animasyon; }, kanatPivot, durum, jest: (id, x, y) => jestGeldi({ ...GESTURES[id], id, t: performance.now(), x, y }), camera, portal, get arDurum() { return arDurum; }, get disarida() { return disarida; } };
+window.__ar = { muzik, get muzikVar() { return muzikVar; }, elVer: (lm, wl, etiket = 'Left') => { sonEl = { lm, wl, etiket, t: performance.now() }; }, get animasyon() { return animasyon; }, kanatPivot, durum, jest: (id, x, y) => jestGeldi({ ...GESTURES[id], id, t: performance.now(), x, y }), camera, portal, get arDurum() { return arDurum; }, get disarida() { return disarida; } };

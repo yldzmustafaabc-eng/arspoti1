@@ -49,6 +49,8 @@
   #bildirim.goster { opacity: 1; transform: translate(-50%, -50%) scale(1); }
   #bildirim .ikon { width: 78px; height: 78px; border-radius: 50%; display: grid; place-items: center; font-size: 38px; background: var(--isilti); box-shadow: 0 0 0 8px rgba(30,215,96,.18); }
   #bildirim .ad { font: 700 19px/1.2 var(--baslik); padding: 7px 16px; border-radius: 999px; }
+  /* deneyim sırasında jest görselleştirmesi yok */
+  #halkaKutu, #bildirim, #elDurum { display: none !important; }
   #debugPanel { position: absolute; left: 12px; top: calc(env(safe-area-inset-top) + 62px); border-radius: var(--r-s); padding: 10px; font: 11px/1.45 ui-monospace, Menlo, monospace; display: none; white-space: pre; pointer-events: auto; }
   #debugPanel canvas { display: block; width: 160px; margin-top: 6px; border-radius: 6px; }
 
@@ -88,7 +90,7 @@
   <section id="rehber" class="yuzer" aria-label="Jest rehberi">
     <div class="tutamak"></div>
     <h2>Jestler</h2>
-    <p>Halkalı jestlerde halka dolana kadar elini sabit tut.</p>
+    <p>Tutma jestlerinde elini yaklaşık bir saniye sabit tut; telefon titreyince jest gerçekleşir.</p>
     <ul class="jestler">
       <li><svg><use href="../assets/jestler.svg#j-anahtar"/></svg><div><b>Yumruk yap, bileğini çevir</b><span>Sistemi açar</span></div></li>
       <li><svg><use href="../assets/jestler.svg#j-kaydir"/></svg><div><b>Açık eli sağa ya da sola kaydır</b><span>Şarkı seçer</span></div></li>
