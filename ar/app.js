@@ -367,7 +367,11 @@ function bildir(ikon, ad) {
   b.classList.add('goster'); bildirimZaman = performance.now();
 }
 function titres(ms) { try { navigator.vibrate && navigator.vibrate(ms); } catch {} }
+const tani = { model: 'yükleniyor', kare: 0, el: 0, poz: '-', jest: '-', hata: '', t0: performance.now() };
+addEventListener('error', e => { tani.hata = String(e.message || e).slice(0, 120); });
+addEventListener('unhandledrejection', e => { tani.hata = String(e.reason && e.reason.message || e.reason).slice(0, 120); });
 function jestGeldi(ev) {
+  tani.jest = (ev.ikon || '') + ' ' + ev.id;
   if (arDurum === 'KILITLI') {
     if (ev.id === 'KEY_TURN') { sistemiAc(); bildir('🔑', 'Kilit açıldı'); titres(120); }
     return;
@@ -438,8 +442,8 @@ async function elModeliYukle() {
   const vision = await FilesetResolver.forVisionTasks(MP + '/wasm');
   const ops = (delegate) => ({ baseOptions: { modelAssetPath: MODEL_EL, delegate }, runningMode: 'VIDEO', numHands: 1,
     minHandDetectionConfidence: 0.5, minHandPresenceConfidence: 0.5, minTrackingConfidence: 0.5 });
-  try { landmarker = await GestureRecognizer.createFromOptions(vision, ops('GPU')); }
-  catch (e) { console.warn('GPU yok, CPU', e); landmarker = await GestureRecognizer.createFromOptions(vision, ops('CPU')); }
+  try { landmarker = await GestureRecognizer.createFromOptions(vision, ops('GPU')); tani.model = 'hazır (GPU)'; }
+  catch (e) { console.warn('GPU yok, CPU', e); landmarker = await GestureRecognizer.createFromOptions(vision, ops('CPU')); tani.model = 'hazır (CPU)'; }
 }
 
 // ------------------------------------------------------------------ 3D el modeli (WebXR generic-hand, MediaPipe noktalarıyla sürülür)
@@ -580,12 +584,13 @@ function kameraGoruntusu(tex, cw, ch) {
 let sonTespit = -1e9, kameraErisimiYok = false, debugAcik = false;
 function elIsle(img, now, W = img.width, H = img.height) {
   const r = landmarker.recognizeForVideo(img, now);
-  let f = null, hd = null;
+  let f = null, hd = null, kat = null;
   if (r.landmarks && r.landmarks.length) {
     hd = (r.handedness || r.handednesses || [[]])[0][0];
-    const kat = r.gestures && r.gestures[0] && r.gestures[0][0];
+    kat = r.gestures && r.gestures[0] && r.gestures[0][0];
     f = analyzeHand(r.landmarks[0], r.worldLandmarks && r.worldLandmarks[0], hd ? hd.categoryName : 'Right', W, H, motor.cfg, kat);
   }
+  tani.kare++; if (f) { tani.el++; tani.poz = (POSE_TR[f.pose] || f.pose) + (kat ? ' / ' + kat.categoryName : ''); } else tani.poz = 'el yok';
   motor.update(f, now, W, H);
   $('elDurumYazi').textContent = f ? (POSE_TR[f.pose] || 'El') : 'El aranıyor';
   $('elDurum').dataset.durum = f ? (f.kaynak === 'model' ? 'model' : 'kural') : 'yok';
@@ -600,7 +605,7 @@ function elIsle(img, now, W = img.width, H = img.height) {
   if (debugAcik && img instanceof ImageData) {
     const dc = $('debugKamera'); dc.width = img.width; dc.height = img.height; const dx = dc.getContext('2d'); dx.putImageData(img, 0, 0);
     if (f) { dx.fillStyle = '#1ED760'; for (const q of r.landmarks[0]) { dx.beginPath(); dx.arc(q.x * img.width, q.y * img.height, 3, 0, 7); dx.fill(); } }
-    $('debugYazi').textContent = `görüntü ${img.width}×${img.height}${tersCevir ? ' (ters)' : ''}\nkapı ${arDurum}${disarida ? ' dışarıda' : ' içeride'}\nresme dokun: görüntüyü çevir`;
+    if (false) $('debugYazi').textContent = `görüntü ${img.width}×${img.height}${tersCevir ? ' (ters)' : ''}\nkapı ${arDurum}${disarida ? ' dışarıda' : ' içeride'}\nresme dokun: görüntüyü çevir`;
   }
 }
 
@@ -667,7 +672,8 @@ function dongu(t, frame) {
   }
   if (now - bildirimZaman > 1100) $('bildirim').classList.remove('goster');
   if (ONIZLEME) onizlemeHareket(dt);
-  elModeliGuncelle(dt);
+  try { elModeliGuncelle(dt); } catch (e) { tani.hata = 'el modeli: ' + e.message; elGrup.visible = false; }
+  if (debugAcik && now - (tani.sonYaz || 0) > 250) taniYaz(now);
   renderer.render(scene, camera);
 }
 
@@ -740,14 +746,18 @@ function kameraModuKare(now) {
   camera.updateMatrixWorld();
   if (!landmarker || video.readyState < 2 || video.currentTime === sonVideoZamani || now - sonTespit < 33) return;
   sonVideoZamani = video.currentTime; sonTespit = now;
-  elIsle(video, now, video.videoWidth, video.videoHeight);
+  try { elIsle(video, now, video.videoWidth, video.videoHeight); } catch (e) { tani.hata = 'el takibi: ' + e.message; }
 }
 
+function taniYaz(now) {
+  tani.sonYaz = now; const sn = (now - tani.t0) / 1000;
+  $('debugYazi').textContent = `mod ${MOD}\nmodel ${tani.model}\ntespit ${(tani.kare / sn).toFixed(1)} kare/sn\nel bulunan kare ${tani.el}/${tani.kare}\npoz ${tani.poz}\nson jest ${tani.jest}\nkapı ${arDurum}${disarida ? ' dışarıda' : ' içeride'}${tani.hata ? '\nHATA ' + tani.hata : ''}`;
+}
 function rehber(ac) { $('rehber').classList.toggle('acik', ac); }
 $('rehberBtn').onclick = () => rehber(!$('rehber').classList.contains('acik'));
 $('rehberKapat').onclick = () => { rehber(false); store.set('rehberGoruldu', true); };
 $('cik').onclick = () => { const s = renderer.xr.getSession(); if (s) s.end(); else location.href = './'; };
-$('debugBtn').onclick = () => { debugAcik = !debugAcik; $('debugPanel').style.display = debugAcik ? 'block' : 'none'; };
+$('debugBtn').onclick = () => { debugAcik = !debugAcik; tani.t0 = performance.now(); tani.kare = 0; tani.el = 0; $('debugPanel').style.display = debugAcik ? 'block' : 'none'; };
 $('debugKamera').onclick = () => { tersCevir = !tersCevir; store.set('kameraTers', tersCevir); };
 $('hud').addEventListener('beforexrselect', (e) => e.preventDefault());
 
