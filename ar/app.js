@@ -466,9 +466,31 @@ async function elModelleriniYukle() {
     const kok = g.scene.children[0];
     kok.traverse(o => { if (o.isSkinnedMesh || o.isMesh) { o.frustumCulled = false; o.material = elMat; o.renderOrder = 900; } });
     elKemik[taraf] = EL_EKLEMLER.map(n => kok.getObjectByName(n));
+    elDinlenme[taraf] = dinlenmeHesapla(elKemik[taraf]);
     kok.visible = false; elGrup.add(kok); elModel[taraf] = kok;
   }
 }
+const elDinlenme = {};
+// kemik yönü (çocuğa doğru) ve avuç normali
+function kemikYonu(P, j, hedef) { const c = EL_COCUK[j]; return c >= 0 ? hedef.subVectors(P[c], P[j]) : hedef.subVectors(P[j], P[-c]); }
+function avucNormali(P, hedef) { const a = new THREE.Vector3().subVectors(P[6], P[21]), b = new THREE.Vector3().subVectors(P[11], P[0]); return hedef.crossVectors(a, b).normalize(); }
+function cerceve(d, n, q) {
+  const z = d.clone().normalize(); const y = n.clone().addScaledVector(z, -n.dot(z));
+  if (y.lengthSq() < 1e-8) y.set(0, 1, 0); y.normalize(); const x = new THREE.Vector3().crossVectors(y, z).normalize();
+  return q.setFromRotationMatrix(new THREE.Matrix4().makeBasis(x, y, z));
+}
+function dinlenmeHesapla(kemik) {
+  const pos = kemik.map(b => b.position.clone()), quat = kemik.map(b => b.quaternion.clone());
+  const n = avucNormali(pos, new THREE.Vector3());
+  const len = [], cer = [];
+  for (let j = 0; j < 25; j++) {
+    const d = kemikYonu(pos, j, new THREE.Vector3()); len[j] = EL_COCUK[j] >= 0 ? d.length() : 0;
+    cer[j] = cerceve(d, n, new THREE.Quaternion()).invert();
+  }
+  return { pos, quat, len, cer };
+}
+const EL_KOK_ALTI = [1, 5, 10, 15, 20]; // bileğe sabit bağlı kemikler
+let elDerinlik = 0.4;
 let sonEl = null, elGorunurluk = 0;
 const elP = Array.from({ length: 21 }, () => new THREE.Vector3());
 const elJ = Array.from({ length: 25 }, () => new THREE.Vector3()), elJh = Array.from({ length: 25 }, () => new THREE.Vector3());
@@ -491,7 +513,8 @@ function elModeliGuncelle(dt) {
   const pikselBoy = Math.hypot(e9.x - e0.x, e9.y - e0.y) || 1, gercekBoy = elP[0].distanceTo(elP[9]) || 0.085;
   const fov = (kam.fov !== undefined ? kam.fov : 2 * Math.atan(1 / kam.projectionMatrix.elements[5]) * 180 / Math.PI) * Math.PI / 180;
   const fPx = (innerHeight / 2) / Math.tan(fov / 2);
-  const derinlik = THREE.MathUtils.clamp(fPx * gercekBoy / pikselBoy, 0.18, 1.2);
+  elDerinlik += (THREE.MathUtils.clamp(fPx * gercekBoy / pikselBoy, 0.18, 1.2) - elDerinlik) * (elIlk ? 1 : Math.min(1, dt * 6));
+  const derinlik = elDerinlik;
   const mi = [0, 5, 9, 13, 17];
   let mx = 0, my = 0; for (const i of mi) { const e = ekran(lm[i]); mx += e.x / 5; my += e.y / 5; }
   _t.set((mx / innerWidth) * 2 - 1, 1 - (my / innerHeight) * 2, 0.5).applyMatrix4(kam.projectionMatrixInverse);
@@ -500,26 +523,26 @@ function elModeliGuncelle(dt) {
   for (let i = 0; i < 21; i++) elP[i].sub(_c).add(_t);
   // XR eklem konumları (yumuşatılmış)
   EL_ESLE.forEach((m, j) => { if (m.length === 1) elJh[j].copy(elP[m[0]]); else elJh[j].lerpVectors(elP[m[0]], elP[m[1]], 0.3); });
-  const k = elIlk ? 1 : Math.min(1, dt * 20); elIlk = false;
+  const k = elIlk ? 1 : Math.min(1, dt * 14); elIlk = false;
   for (let j = 0; j < 25; j++) elJ[j].lerp(elJh[j], k);
   // el tarafı: MediaPipe etiketi arka kamerada ters gelir
   const taraf = sonEl.etiket === 'Left' ? 'right' : 'left'; // arka kamera ayna değil
   elModel.left.visible = taraf === 'left'; elModel.right.visible = taraf === 'right';
-  // avuç sırtı yönü
-  _a.subVectors(elJ[6], elJ[21]);  // serçe → işaret (başparmak tarafı)
-  _b.subVectors(elJ[11], elJ[0]);  // bilek → orta parmak
-  const sirt = new THREE.Vector3().crossVectors(_a, _b).normalize(); if (taraf === 'right') sirt.negate();
-  const kemik = elKemik[taraf];
-  for (let j = 0; j < 25; j++) {
-    const bn = kemik[j]; if (!bn) continue;
-    const c = EL_COCUK[j];
-    if (c >= 0) _zv.subVectors(elJ[j], elJ[c]); else _zv.subVectors(elJ[-c], elJ[j]);
-    if (_zv.lengthSq() < 1e-10) _zv.set(0, 0, 1); _zv.normalize();
-    _yv.copy(sirt).addScaledVector(_zv, -sirt.dot(_zv)); if (_yv.lengthSq() < 1e-8) _yv.set(0, 1, 0); _yv.normalize();
-    _x.crossVectors(_yv, _zv).normalize();
-    _m.makeBasis(_x, _yv, _zv);
-    bn.position.copy(elJ[j]); bn.quaternion.setFromRotationMatrix(_m);
+  // dinlenme pozuna göre döndür, kemik boylarını koru (el esnemez)
+  const kemik = elKemik[taraf], R = elDinlenme[taraf]; if (!R) return;
+  const n = avucNormali(elJ, _yv.clone()), q = new THREE.Quaternion(), d = new THREE.Vector3();
+  const delta = [];
+  for (let j = 0; j < 25; j++) { kemikYonu(elJ, j, d); if (d.lengthSq() < 1e-10) d.copy(_zv.set(0, 0, 1)); delta[j] = cerceve(d, n, new THREE.Quaternion()).multiply(R.cer[j]); }
+  const konum = [];
+  konum[0] = elJ[0].clone();
+  for (let j = 1; j < 25; j++) {
+    if (EL_KOK_ALTI.includes(j)) konum[j] = R.pos[j].clone().sub(R.pos[0]).applyQuaternion(delta[0]).add(konum[0]);
+    else { d.set(0, 0, 0); kemikYonu(elJ, j - 1, d).normalize(); konum[j] = konum[j - 1].clone().addScaledVector(d, R.len[j - 1]); }
   }
+  // avucu el takibindeki merkeze oturt
+  _c.set(0, 0, 0); for (const j of [0, 6, 11, 16, 21]) _c.add(konum[j]); _c.multiplyScalar(0.2);
+  _a.set(0, 0, 0); for (const j of [0, 6, 11, 16, 21]) _a.add(elJ[j]); _a.multiplyScalar(0.2).sub(_c);
+  for (let j = 0; j < 25; j++) { const bn = kemik[j]; if (!bn) continue; bn.position.copy(konum[j]).add(_a); bn.quaternion.copy(delta[j]).multiply(R.quat[j]); }
 }
 
 // ------------------------------------------------------------------ kamera modunda el iskeleti
