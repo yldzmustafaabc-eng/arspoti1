@@ -489,6 +489,61 @@ function elModeliGuncelle(dt) {
   pos.needsUpdate = true; avucGeo.computeBoundingSphere();
 }
 
+// ------------------------------------------------------------------ gerçek el: kamera görüntüsünden elin kendisini kesip sanal sahnenin üstüne koy
+const elMaske = document.createElement('canvas'), emk = elMaske.getContext('2d');
+const elResim = document.createElement('canvas'), erk = elResim.getContext('2d');
+const xrKaynak = document.createElement('canvas'), xrk = xrKaynak.getContext('2d');
+let elKutu = null, sonElZamani = -1e9;
+const PARMAKLAR = [[1, 2, 3, 4], [5, 6, 7, 8], [9, 10, 11, 12], [13, 14, 15, 16], [17, 18, 19, 20]];
+function gercekElCiz(lm, kaynak, ekrana, kaynagaOlcek) {
+  // lm: 0..1 görüntü koordinatları; ekrana(nx,ny) → ekran px; kaynagaOlcek: ekran px → kaynak px dönüşümü {o, ox, oy}
+  const p = lm.map(q => ekrana(q.x, q.y));
+  const L = Math.hypot(p[9].x - p[0].x, p[9].y - p[0].y) || 40;          // avuç boyu (px)
+  const kol = { x: p[0].x - (p[9].x - p[0].x) * 0.9, y: p[0].y - (p[9].y - p[0].y) * 0.9 }; // bilekten kola doğru
+  const pts = [...p, kol];
+  let x0 = Math.min(...pts.map(q => q.x)), y0 = Math.min(...pts.map(q => q.y)), x1 = Math.max(...pts.map(q => q.x)), y1 = Math.max(...pts.map(q => q.y));
+  const pad = L * 0.45; x0 = Math.max(0, Math.floor(x0 - pad)); y0 = Math.max(0, Math.floor(y0 - pad)); x1 = Math.min(innerWidth, Math.ceil(x1 + pad)); y1 = Math.min(innerHeight, Math.ceil(y1 + pad));
+  const w = x1 - x0, h = y1 - y0; if (w < 8 || h < 8) return;
+  elMaske.width = elResim.width = w; elMaske.height = elResim.height = h;
+  // maske: avuç + parmaklar + bilek, yumuşak kenarlı
+  emk.clearRect(0, 0, w, h); emk.save(); emk.translate(-x0, -y0);
+  emk.fillStyle = emk.strokeStyle = '#fff'; emk.lineCap = emk.lineJoin = 'round';
+  emk.beginPath(); [0, 1, 2, 5, 9, 13, 17].forEach((i, k) => k ? emk.lineTo(p[i].x, p[i].y) : emk.moveTo(p[i].x, p[i].y)); emk.closePath();
+  emk.lineWidth = L * 0.42; emk.fill(); emk.stroke();
+  PARMAKLAR.forEach((f, k) => {
+    emk.lineWidth = L * (k === 0 ? 0.36 : k === 4 ? 0.26 : 0.31);
+    emk.beginPath(); emk.moveTo(p[f[0]].x, p[f[0]].y); for (const i of f.slice(1)) emk.lineTo(p[i].x, p[i].y); emk.stroke();
+  });
+  const g = emk.createLinearGradient(p[0].x, p[0].y, kol.x, kol.y); g.addColorStop(0, '#fff'); g.addColorStop(1, 'rgba(255,255,255,0)');
+  emk.strokeStyle = g; emk.lineWidth = L * 0.75; emk.beginPath(); emk.moveTo(p[0].x, p[0].y); emk.lineTo(kol.x, kol.y); emk.stroke();
+  emk.restore();
+  // elin görüntüsü: kaynaktan ilgili bölgeyi kopyala, maskeyle kes
+  const { o, ox, oy } = kaynagaOlcek;
+  erk.globalCompositeOperation = 'source-over'; erk.filter = 'none'; erk.clearRect(0, 0, w, h);
+  erk.drawImage(kaynak, (x0 - ox) / o, (y0 - oy) / o, w / o, h / o, 0, 0, w, h);
+  erk.globalCompositeOperation = 'destination-in'; erk.filter = `blur(${Math.max(1.5, L * 0.04).toFixed(1)}px)`;
+  erk.drawImage(elMaske, 0, 0);
+  erk.globalCompositeOperation = 'source-over'; erk.filter = 'none';
+  elKutu = { x: x0, y: y0 }; sonElZamani = performance.now();
+  gercekElGoster();
+}
+function gercekElGoster() {
+  const c = $('elKatman'); if (c.width !== innerWidth || c.height !== innerHeight) { c.width = innerWidth; c.height = innerHeight; }
+  const x = c.getContext('2d'); x.clearRect(0, 0, c.width, c.height);
+  if (elKutu && performance.now() - sonElZamani < 300) x.drawImage(elResim, elKutu.x, elKutu.y);
+}
+function gercekElKaresi(lm, img) {
+  if (!lm) { if (elKutu && performance.now() - sonElZamani > 300) { elKutu = null; gercekElGoster(); } return; }
+  if (MOD === 'kamera') {
+    const vw = video.videoWidth, vh = video.videoHeight, o = Math.max(innerWidth / vw, innerHeight / vh);
+    gercekElCiz(lm, video, videoEkrana, { o, ox: (innerWidth - vw * o) / 2, oy: (innerHeight - vh * o) / 2 });
+  } else if (img instanceof ImageData) { // AR: kamera görüntüsü görünümle hizalı, ekranı tamamen kaplar
+    if (xrKaynak.width !== img.width || xrKaynak.height !== img.height) { xrKaynak.width = img.width; xrKaynak.height = img.height; }
+    xrk.putImageData(img, 0, 0);
+    gercekElCiz(lm, xrKaynak, (nx, ny) => ({ x: nx * innerWidth, y: ny * innerHeight }), { o: innerWidth / img.width, ox: 0, oy: 0 });
+  }
+}
+
 // ------------------------------------------------------------------ kamera modunda el iskeleti
 const BAG = [[0,1],[1,2],[2,3],[3,4],[0,5],[5,6],[6,7],[7,8],[5,9],[9,10],[10,11],[11,12],[9,13],[13,14],[14,15],[15,16],[13,17],[17,18],[18,19],[19,20],[0,17]];
 function iskeletCiz(lm, model) {
@@ -566,6 +621,7 @@ function elIsle(img, now, W = img.width, H = img.height) {
     $('halkaYazi').textContent = p.key > 0.02 ? '🔑' : (GESTURES[p.holdId] ? GESTURES[p.holdId].ikon : '');
   } else h.style.display = 'none';
   if (f) sonEl = { lm: r.landmarks[0], model: f.kaynak === 'model', t: performance.now() };
+  if (ONIZLEME === false) gercekElKaresi(f ? r.landmarks[0] : null, img);
   if (debugAcik && img instanceof ImageData) {
     const dc = $('debugKamera'); dc.width = img.width; dc.height = img.height; const dx = dc.getContext('2d'); dx.putImageData(img, 0, 0);
     if (f) { dx.fillStyle = '#1ED760'; for (const q of r.landmarks[0]) { dx.beginPath(); dx.arc(q.x * img.width, q.y * img.height, 3, 0, 7); dx.fill(); } }
@@ -636,7 +692,8 @@ function dongu(t, frame) {
   }
   if (now - bildirimZaman > 1100) $('bildirim').classList.remove('goster');
   if (ONIZLEME) onizlemeHareket(dt);
-  elModeliGuncelle(dt);
+  if (ONIZLEME) elModeliGuncelle(dt); // gerçek kamerada elin kendisi görünür; 3D el yalnızca önizlemede
+  else if (elKutu && performance.now() - sonElZamani > 300) { elKutu = null; gercekElGoster(); }
   renderer.render(scene, camera);
 }
 
