@@ -580,9 +580,9 @@ function kameraGoruntusu(tex, cw, ch) {
 let sonTespit = -1e9, kameraErisimiYok = false, debugAcik = false;
 function elIsle(img, now, W = img.width, H = img.height) {
   const r = landmarker.recognizeForVideo(img, now);
-  let f = null;
+  let f = null, hd = null;
   if (r.landmarks && r.landmarks.length) {
-    const hd = (r.handedness || r.handednesses || [[]])[0][0];
+    hd = (r.handedness || r.handednesses || [[]])[0][0];
     const kat = r.gestures && r.gestures[0] && r.gestures[0][0];
     f = analyzeHand(r.landmarks[0], r.worldLandmarks && r.worldLandmarks[0], hd ? hd.categoryName : 'Right', W, H, motor.cfg, kat);
   }
