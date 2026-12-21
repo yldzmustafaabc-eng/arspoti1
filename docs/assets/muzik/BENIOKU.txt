@@ -1,0 +1,5 @@
+Bu klasöre şarkıların ses dosyalarını şu adlarla koyarsan AR odasında gerçekten çalınır:
+  the_scientist.mp3
+  this_is_coldplay.mp3
+  a_sky_full_of_stars.mp3
+Dosya yoksa oynatıcı sessiz demo modunda çalışır.

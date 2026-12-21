@@ -61,7 +61,7 @@ const maske = new THREE.Mesh(new THREE.PlaneGeometry(KAPI_G, KAPI_Y), new THREE.
 maske.position.set(0, KAPI_Y / 2, DIS_YUZ + 0.001); maske.renderOrder = -10; portal.add(maske);
 
 // dış kasa (gerçek dünyada görünür) + yeşil ışık çizgisi
-const kasaMat = new THREE.MeshStandardMaterial({ color: 0x5b3d2a, roughness: 0.5 });
+const kasaMat = new THREE.MeshStandardMaterial({ color: 0x0f3a22, roughness: 0.8 });
 const isikMat = new THREE.MeshBasicMaterial({ color: 0x1ED760, toneMapped: false });
 const kasa = new THREE.Group(); portal.add(kasa);
 const kalin = 0.07, derin = 0.2;
@@ -80,13 +80,14 @@ const kalin = 0.07, derin = 0.2;
 // kapı kanadı (menteşe solda), kapı boşluğunun içinde: maske sayesinde yalnızca boşlukta görünür
 const kanatPivot = new THREE.Group(); kanatPivot.position.set(-KAPI_G / 2, 0, 0.09); portal.add(kanatPivot);
 {
-  const kanat = new THREE.Mesh(new THREE.BoxGeometry(KAPI_G - 0.01, KAPI_Y - 0.01, 0.04), new THREE.MeshStandardMaterial({ color: 0x7a5236, roughness: 0.55 }));
+  const kanat = new THREE.Mesh(new THREE.BoxGeometry(KAPI_G - 0.01, KAPI_Y - 0.01, 0.04), new THREE.MeshStandardMaterial({ color: 0x0b2416, roughness: 0.7, emissive: 0x0a3a1c, emissiveIntensity: 0.6 }));
   kanat.position.set(KAPI_G / 2, KAPI_Y / 2, 0); kanatPivot.add(kanat);
   const tokmak = new THREE.Mesh(new THREE.SphereGeometry(0.03, 16, 12), new THREE.MeshStandardMaterial({ color: 0xb08d57, metalness: 1, roughness: 0.3 }));
   tokmak.position.set(KAPI_G - 0.09, 1.0, 0.04); kanatPivot.add(tokmak);
   stencilEkle(kanatPivot);
 }
-const odaIsigi = new THREE.PointLight(0xffe2b8, 6, 7, 1.6); odaIsigi.position.set(0, 2.5, -1.9); portal.add(odaIsigi);
+const odaIsigi = new THREE.PointLight(0x9dffc0, 3.5, 7, 1.5); odaIsigi.position.set(0, 2.2, -1.9); portal.add(odaIsigi);
+const odaIsigi2 = new THREE.PointLight(0x1ED760, 3, 4, 1.6); odaIsigi2.position.set(0, 0.6, -2.8); portal.add(odaIsigi2);
 
 // ------------------------------------------------------------------ ekranlar
 const yukle = (src) => new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = () => rej(new Error('Görsel yüklenemedi: ' + src)); i.src = src; });
@@ -101,10 +102,26 @@ const ekranlar = [oynaticiEkran];
 
 // ------------------------------------------------------------------ demo oynatıcı (Spotify bağlanınca bu nesnenin yerine geçecek)
 const PARCALAR = [
-  { ad: 'The Scientist', img: 'kart_the_scientist.png', sure: 309 },
-  { ad: 'This Is Coldplay', img: 'kart_this_is_coldplay.png', sure: 245 },
-  { ad: 'A Sky Full of Stars', img: 'kart_a_sky_full_of_stars.png', sure: 268 },
+  { ad: 'The Scientist', img: 'kart_the_scientist.png', sure: 309, ses: 'the_scientist.mp3' },
+  { ad: 'This Is Coldplay', img: 'kart_this_is_coldplay.png', sure: 245, ses: 'this_is_coldplay.mp3' },
+  { ad: 'A Sky Full of Stars', img: 'kart_a_sky_full_of_stars.png', sure: 268, ses: 'a_sky_full_of_stars.mp3' },
 ];
+// assets/muzik/ klasöründe aynı adlı ses dosyası varsa gerçekten çalınır; yoksa sessiz demo
+const muzik = new Audio(); muzik.preload = 'auto';
+let muzikIdx = -1, muzikVar = {};
+function muzikAyarla() {
+  const p = PARCALAR[durum.calan];
+  if (muzikIdx !== durum.calan) {
+    muzikIdx = durum.calan;
+    if (muzikVar[muzikIdx] === false) { muzik.removeAttribute('src'); return; }
+    muzik.src = A + 'muzik/' + p.ses; muzik.currentTime = 0;
+    muzik.onloadedmetadata = () => { muzikVar[muzikIdx] = true; if (isFinite(muzik.duration)) p.sure = muzik.duration; };
+    muzik.onerror = () => { muzikVar[muzikIdx] = false; };
+  }
+  muzik.volume = durum.ses / 100;
+  if (durum.durdu || arDurum === 'KILITLI') muzik.pause();
+  else if (muzikVar[muzikIdx] !== false) muzik.play().catch(() => {});
+}
 const durum = {
   secili: 1, calan: 1, durdu: false, ilerleme: 0.35, ses: 50, begeni: new Set(),
   kaydir: 0, sonKaydirma: 0, sesZaman: -1e9, sallan: { i: -1, t: -1e9 }, firlat: -1e9, durdurAnim: -1e9,
@@ -190,11 +207,12 @@ const oynatici = {
     durum.firlat = performance.now();
     if (durum.secili !== durum.calan) { durum.calan = durum.secili; durum.ilerleme = 0; durum.durdu = false; }
     else durum.durdu = false;
+    muzikAyarla();
   },
-  durdur() { durum.durdu = true; durum.durdurAnim = performance.now(); },
+  durdur() { durum.durdu = true; durum.durdurAnim = performance.now(); muzikAyarla(); },
   begen(idx) { durum.begeni.add(idx); },
   begenme(idx) { durum.begeni.delete(idx); },
-  ses(fark) { durum.ses = Math.max(0, Math.min(100, durum.ses + fark)); durum.sesZaman = performance.now(); },
+  ses(fark) { durum.ses = Math.max(0, Math.min(100, durum.ses + fark)); durum.sesZaman = performance.now(); muzikAyarla(); },
 };
 
 // ------------------------------------------------------------------ 3D kalp efektleri
@@ -313,7 +331,7 @@ function sistemiAc() {
   animasyon = { t0: performance.now(), sure: 2000, guncelle(u) {
     const a = Math.min(u / 0.35, 1); portal.scale.setScalar(Math.max(0.001, easeOutBack(a)));
     const b = Math.max(0, (u - 0.4) / 0.6); kanatPivot.rotation.y = (1 - Math.pow(1 - b, 3)) * 1.75;
-  }, bitti() { arDurum = 'ACIK'; ipucuGuncelle(); if (MOD === 'kamera') setTimeout(() => { if (arDurum === 'ACIK' && disarida) yuru(true); }, 900); } };
+  }, bitti() { arDurum = 'ACIK'; ipucuGuncelle(); muzikAyarla(); if (MOD === 'kamera') setTimeout(() => { if (arDurum === 'ACIK' && disarida) yuru(true); }, 900); } };
 }
 // kamera modu: konum takibi olmadığı için kapıdan geçişi kamerayı yürüterek yap
 let yurume = null;
@@ -383,10 +401,13 @@ const motor = new GestureEngine({ onGesture: jestGeldi, mirrored: false, cfg: { 
 async function varliklariYukle() {
   const loader = new GLTFLoader();
   const [oda, kalp] = await Promise.all([
-    loader.loadAsync(A + 'modeller/muzik_odasi.glb'),
+    loader.loadAsync(A + 'modeller/muzik_odasi_magara.glb'),
     loader.loadAsync(A + 'modeller/kalp_3d.glb'),
   ]);
-  oda.scene.traverse(o => { if (o.name && o.name.startsWith('ANCHOR')) o.visible = false; });
+  oda.scene.traverse(o => {
+    if (o.name && o.name.startsWith('ANCHOR')) o.visible = false;
+    if (o.isMesh) { o.material.side = THREE.DoubleSide; o.material.envMapIntensity = 0.35; if (o.name.includes('Isik')) o.material.toneMapped = false; }
+  });
   portal.add(oda.scene); stencilEkle(oda.scene);
   kalp.scene.updateMatrixWorld(true);
   kalp.scene.traverse(o => { if (o.isMesh && !kalpSablon) kalpSablon = o; });
@@ -544,9 +565,13 @@ function dongu(t, frame) {
     else if (!disarida && dis) { stencilModu(true); ipucuGuncelle(); }
   }
   // oynatıcı: ilerleme, kaydırma animasyonu, 5 sn sonra seçimi geri al
+  if (muzikVar[muzikIdx] && muzikIdx === durum.calan && !durum.durdu && muzik.duration) {
+    durum.ilerleme = muzik.currentTime / muzik.duration;
+    if (muzik.ended) { durum.ilerleme = 1; }
+  }
   if (!durum.durdu && arDurum !== 'KILITLI') {
-    durum.ilerleme += dt / PARCALAR[durum.calan].sure;
-    if (durum.ilerleme >= 1) { durum.ilerleme = 0; durum.calan = mod(durum.calan + 1); if (durum.secili === mod(durum.calan - 1)) durum.secili = durum.calan; }
+    if (!(muzikVar[muzikIdx] && muzikIdx === durum.calan)) durum.ilerleme += dt / PARCALAR[durum.calan].sure;
+    if (durum.ilerleme >= 1) { durum.ilerleme = 0; durum.calan = mod(durum.calan + 1); if (durum.secili === mod(durum.calan - 1)) durum.secili = durum.calan; muzikAyarla(); }
   }
   if (durum.kaydir !== 0) { durum.kaydir *= Math.pow(0.0005, dt); if (Math.abs(durum.kaydir) < 0.002) durum.kaydir = 0; }
   if (durum.secili !== durum.calan && now - durum.sonKaydirma > 5000) { const d = mod(durum.calan - durum.secili); durum.secili = durum.calan; durum.kaydir = d <= n / 2 ? 1 : -1; durum.sonKaydirma = now; }
