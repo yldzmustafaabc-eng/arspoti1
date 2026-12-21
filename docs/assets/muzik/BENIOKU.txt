@@ -1,5 +1,6 @@
-Bu klasöre şarkıların ses dosyalarını şu adlarla koyarsan AR odasında gerçekten çalınır:
-  the_scientist.mp3
-  this_is_coldplay.mp3
-  a_sky_full_of_stars.mp3
-Dosya yoksa oynatıcı sessiz demo modunda çalışır.
+Bu klasördeki üç parça bu proje için sıfırdan bilgisayarla üretildi (telifsiz, özgün):
+  the_scientist.mp3        → sakin piyano baladı (74 BPM)
+  this_is_coldplay.mp3     → hareketli synth-pop (118 BPM)
+  a_sky_full_of_stars.mp3  → rüya gibi çan arpejleri (96 BPM)
+Dosya adları arayüzdeki kartlarla eşleşsin diye kart adlarını taşıyor; şarkıların kendisi değildir.
+Başka bir ses dosyası kullanmak için aynı adla değiştirmen yeterli.

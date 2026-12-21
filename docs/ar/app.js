@@ -438,6 +438,57 @@ async function elModeliYukle() {
   catch (e) { console.warn('GPU yok, CPU', e); landmarker = await GestureRecognizer.createFromOptions(vision, ops('CPU')); }
 }
 
+// ------------------------------------------------------------------ 3D el modeli (kameranın önünde, her şeyin üstünde çizilir)
+const EL_BAG = [[0,1],[1,2],[2,3],[3,4],[0,5],[5,6],[6,7],[7,8],[5,9],[9,10],[10,11],[11,12],[9,13],[13,14],[14,15],[15,16],[13,17],[17,18],[18,19],[19,20],[0,17]];
+const elGrup = new THREE.Group(); camera.add(elGrup); elGrup.visible = false;
+const elMatEklem = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.95, depthTest: false, depthWrite: false, toneMapped: false });
+const elMatKemik = new THREE.MeshBasicMaterial({ color: 0x1ED760, transparent: true, opacity: 0.8, depthTest: false, depthWrite: false, toneMapped: false });
+const elMatAvuc = new THREE.MeshBasicMaterial({ color: 0x1ED760, transparent: true, opacity: 0.28, depthTest: false, depthWrite: false, side: THREE.DoubleSide, toneMapped: false });
+const eklemGeo = new THREE.SphereGeometry(1, 14, 10), kemikGeo = new THREE.CylinderGeometry(1, 1, 1, 10, 1, true);
+const eklemler = [], kemikler = [];
+for (let i = 0; i < 21; i++) { const m = new THREE.Mesh(eklemGeo, elMatEklem); m.renderOrder = 1001; elGrup.add(m); eklemler.push(m); }
+for (let i = 0; i < EL_BAG.length; i++) { const m = new THREE.Mesh(kemikGeo, elMatKemik); m.renderOrder = 1000; elGrup.add(m); kemikler.push(m); }
+const avucGeo = new THREE.BufferGeometry(); avucGeo.setAttribute('position', new THREE.Float32BufferAttribute(new Float32Array(6 * 3 * 3), 3));
+const avuc = new THREE.Mesh(avucGeo, elMatAvuc); avuc.renderOrder = 999; elGrup.add(avuc);
+const AVUC_UCGEN = [[0, 1, 5], [0, 5, 9], [0, 9, 13], [0, 13, 17], [1, 2, 5], [5, 9, 13]];
+let sonEl = null; const elHedef = Array.from({ length: 21 }, () => new THREE.Vector3()), elKonum = Array.from({ length: 21 }, () => new THREE.Vector3());
+let elIlk = true, elGorunurluk = 0;
+const _v = new THREE.Vector3(), _y = new THREE.Vector3(0, 1, 0), _q = new THREE.Quaternion();
+function elModeliGuncelle(dt) {
+  const kam = aktifKamera();
+  const var_ = sonEl && performance.now() - sonEl.t < 350;
+  elGorunurluk += ((var_ ? 1 : 0) - elGorunurluk) * Math.min(1, dt * 10);
+  elGrup.visible = elGorunurluk > 0.02;
+  if (!elGrup.visible) { elIlk = true; return; }
+  if (var_) {
+    const UZ = 0.4; // kameradan 40 cm önde
+    for (let i = 0; i < 21; i++) {
+      let nx = sonEl.lm[i].x, ny = sonEl.lm[i].y;
+      if (MOD === 'kamera') { const e = videoEkrana(nx, ny); nx = e.x / innerWidth; ny = e.y / innerHeight; }
+      _v.set(nx * 2 - 1, 1 - ny * 2, 0.5).applyMatrix4(kam.projectionMatrixInverse);
+      _v.multiplyScalar(UZ / -_v.z);
+      _v.z += (sonEl.lm[i].z || 0) * 0.25;
+      elHedef[i].copy(_v);
+    }
+    const k = elIlk ? 1 : Math.min(1, dt * 22); elIlk = false;
+    for (let i = 0; i < 21; i++) elKonum[i].lerp(elHedef[i], k);
+  }
+  const avucBoy = elKonum[0].distanceTo(elKonum[9]) || 0.03;
+  elMatEklem.opacity = 0.95 * elGorunurluk; elMatKemik.opacity = 0.8 * elGorunurluk; elMatAvuc.opacity = 0.28 * elGorunurluk;
+  elMatKemik.color.set(sonEl && sonEl.model ? 0x1ED760 : 0xffb36b);
+  for (let i = 0; i < 21; i++) { eklemler[i].position.copy(elKonum[i]); eklemler[i].scale.setScalar(avucBoy * ([4, 8, 12, 16, 20].includes(i) ? 0.11 : 0.085)); }
+  EL_BAG.forEach(([a, b], i) => {
+    const m = kemikler[i], A = elKonum[a], B = elKonum[b];
+    m.position.addVectors(A, B).multiplyScalar(0.5);
+    _v.subVectors(B, A); const L = _v.length() || 1e-4;
+    m.quaternion.copy(_q.setFromUnitVectors(_y, _v.normalize()));
+    m.scale.set(avucBoy * 0.055, L, avucBoy * 0.055);
+  });
+  const pos = avucGeo.attributes.position;
+  AVUC_UCGEN.forEach((tri, i) => tri.forEach((idx, j) => pos.setXYZ(i * 3 + j, elKonum[idx].x, elKonum[idx].y, elKonum[idx].z)));
+  pos.needsUpdate = true; avucGeo.computeBoundingSphere();
+}
+
 // ------------------------------------------------------------------ kamera modunda el iskeleti
 const BAG = [[0,1],[1,2],[2,3],[3,4],[0,5],[5,6],[6,7],[7,8],[5,9],[9,10],[10,11],[11,12],[9,13],[13,14],[14,15],[15,16],[13,17],[17,18],[18,19],[19,20],[0,17]];
 function iskeletCiz(lm, model) {
@@ -514,7 +565,7 @@ function elIsle(img, now, W = img.width, H = img.height) {
     h.style.display = 'block'; $('halkaDolu').setAttribute('stroke-dashoffset', (226.2 * (1 - val)).toFixed(1));
     $('halkaYazi').textContent = p.key > 0.02 ? '🔑' : (GESTURES[p.holdId] ? GESTURES[p.holdId].ikon : '');
   } else h.style.display = 'none';
-  if (MOD === 'kamera') iskeletCiz(f ? r.landmarks[0] : null, f && f.kaynak === 'model');
+  if (f) sonEl = { lm: r.landmarks[0], model: f.kaynak === 'model', t: performance.now() };
   if (debugAcik && img instanceof ImageData) {
     const dc = $('debugKamera'); dc.width = img.width; dc.height = img.height; const dx = dc.getContext('2d'); dx.putImageData(img, 0, 0);
     if (f) { dx.fillStyle = '#1ED760'; for (const q of r.landmarks[0]) { dx.beginPath(); dx.arc(q.x * img.width, q.y * img.height, 3, 0, 7); dx.fill(); } }
@@ -585,6 +636,7 @@ function dongu(t, frame) {
   }
   if (now - bildirimZaman > 1100) $('bildirim').classList.remove('goster');
   if (ONIZLEME) onizlemeHareket(dt);
+  elModeliGuncelle(dt);
   renderer.render(scene, camera);
 }
 
@@ -742,4 +794,4 @@ function onizlemeHareket(dt) {
   camera.updateMatrixWorld();
 }
 // test kancası
-window.__ar = { get animasyon() { return animasyon; }, kanatPivot, durum, jest: (id, x, y) => jestGeldi({ ...GESTURES[id], id, t: performance.now(), x, y }), camera, portal, get arDurum() { return arDurum; }, get disarida() { return disarida; } };
+window.__ar = { muzik, get muzikVar() { return muzikVar; }, elVer: (lm) => { sonEl = { lm, model: true, t: performance.now() }; }, get animasyon() { return animasyon; }, kanatPivot, durum, jest: (id, x, y) => jestGeldi({ ...GESTURES[id], id, t: performance.now(), x, y }), camera, portal, get arDurum() { return arDurum; }, get disarida() { return disarida; } };
