@@ -181,7 +181,8 @@ function isle(lm, m, w, h, t) {
   if (ilk) cizP.set(hedefP);
   const om = Math.hypot(ham[22] - ham[24], ham[23] - ham[25]), gv = Math.hypot((ham[22] + ham[24] - ham[46] - ham[48]) / 2, (ham[23] + ham[25] - ham[47] - ham[49]) / 2);
   SHam = Math.max(0.06, om, gv * 0.68); S += (SHam - S) * (ilk ? 1 : 0.15);
-  maskeyiOku(m, w, h); kemikHesapla(ham, kHam);
+  maskeyiOku(m, w, h); if (liste.n < 40) maskeyiOku(ornekMaske(lm), oc.width, oc.height); // maske boşsa iskeletten doldur
+  kemikHesapla(ham, kHam);
   if (liste.n < 40) return;
   for (let i = 0; i < N; i++) {
     const b = kem[i]; if (b < 0) { if (Math.random() < 0.12) yenidenBagla(i, Math.random() < 0.6); continue; }
@@ -284,7 +285,8 @@ async function takipciYukle() {
   const { FilesetResolver, PoseLandmarker } = await import(MP + '/vision_bundle.mjs');
   const v = await FilesetResolver.forVisionTasks(MP + '/wasm');
   const op = (delegate) => ({ baseOptions: { modelAssetPath: MODEL, delegate }, runningMode: 'VIDEO', numPoses: 1, outputSegmentationMasks: true, minPoseDetectionConfidence: 0.5, minPosePresenceConfidence: 0.5, minTrackingConfidence: 0.5 });
-  try { takipci = await PoseLandmarker.createFromOptions(v, op('GPU')); delege = 'GPU'; } catch (e) { console.warn(e); takipci = await PoseLandmarker.createFromOptions(v, op('CPU')); delege = 'CPU'; }
+  // CPU: GPU kipinde beden maskesi bazı bilgisayarlarda (macOS) tamamen boş dönüyor, hız ise aynı
+  takipci = await PoseLandmarker.createFromOptions(v, op('CPU')); delege = 'CPU';
 }
 function tespit(t) {
   if (!takipci || video.readyState < 2 || video.currentTime === sonVideoT) return;
@@ -351,7 +353,7 @@ function ornekPoz(s) { // s: saniye. Eller: aşağıda → küreye → sıkışt
 function ornekMaske(P) {
   const w = oc.width, h = oc.height, x = ox; x.fillStyle = '#000'; x.fillRect(0, 0, w, h); x.strokeStyle = x.fillStyle = '#fff'; x.lineCap = x.lineJoin = 'round';
   const c = (k, ...n) => { x.lineWidth = k * h; x.beginPath(); n.forEach((i, j) => x[j ? 'lineTo' : 'moveTo'](P[i].x * w, P[i].y * h)); x.stroke(); };
-  x.beginPath(); x.ellipse(P[0].x * w, 0.165 * h, 0.05 * h, 0.067 * h, 0, 0, 7); x.fill(); x.lineWidth = 0.05 * h; x.beginPath(); x.moveTo(P[0].x * w, 0.2 * h); x.lineTo(P[0].x * w, 0.3 * h); x.stroke();
+  x.beginPath(); x.ellipse(P[0].x * w, P[0].y * h, 0.05 * h, 0.067 * h, 0, 0, 7); x.fill(); x.lineWidth = 0.05 * h; x.beginPath(); x.moveTo(P[0].x * w, P[0].y * h); x.lineTo((P[11].x + P[12].x) / 2 * w, (P[11].y + P[12].y) / 2 * h); x.stroke();
   x.lineWidth = 0.075 * h; x.beginPath(); [11, 12, 24, 23].forEach((i, j) => x[j ? 'lineTo' : 'moveTo'](P[i].x * w, P[i].y * h)); x.closePath(); x.fill(); x.stroke();
   c(0.066, 11, 13); c(0.066, 12, 14); c(0.05, 13, 15); c(0.05, 14, 16); c(0.045, 15, 19); c(0.045, 16, 20); c(0.092, 23, 25); c(0.092, 24, 26); c(0.068, 25, 27); c(0.068, 26, 28); c(0.05, 27, 31); c(0.05, 28, 32);
   const im = x.getImageData(0, 0, w, h).data, m = new Float32Array(w * h); for (let i = 0; i < m.length; i++) m[i] = im[i * 4] / 255; return m;
