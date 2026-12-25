@@ -49,16 +49,16 @@ float canli(float d){ float g = smoothstep(-0.05, 0.05, (uSok.x - d) * uSokYon);
 // ---------------------------------------------------------------- ortam: yumuşak ışıklı koyu stüdyo fonu
 // Oda her karede ışın izleyerek çizilir (kutu): beyaz yüzeyler, siyah ızgara çizgileri, ışıklı tavan.
 // Çizgiler 3B bir alanla bükülür; alanın genliği ses düzeyi, hızı ve vuruşu ritimdir. Müzik durunca çizgiler dümdüz olur.
-const ODA = { x: 3.15, tavan: 1.44, arka: -3.3 };
-const uO = { ...uD, uOX: { value: ODA.x }, uRenk: { value: new THREE.Vector3(1, .56, .26) }, uGuc: { value: 0 }, uYer: { value: new THREE.Vector2() }, uR: { value: .25 }, uT: { value: 0 }, uZemin: { value: -0.98 }, uGovde: { value: new THREE.Vector3(0, .8, 0) }, uAltin: { value: 0 }, uGen: { value: 0 }, uFaz: { value: 0 }, uVurus: { value: 0 }, uOrta: { value: 0 }, uCek: { value: 0 }, uAcik: { value: 1 }, uIP: { value: new THREE.Matrix4() }, uCW: { value: new THREE.Matrix4() } };
+const ODA = { x: 3.15, tavan: 2.05, arka: -3.3 };
+const uO = { ...uD, uOX: { value: ODA.x }, uRenk: { value: new THREE.Vector3(1, .56, .26) }, uGuc: { value: 0 }, uYer: { value: new THREE.Vector2() }, uR: { value: .25 }, uT: { value: 0 }, uZemin: { value: -0.98 }, uGovde: { value: new THREE.Vector3(0, .8, 0) }, uAltin: { value: 0 }, uGen: { value: 0 }, uFaz: { value: 0 }, uVurus: { value: 0 }, uOrta: { value: 0 }, uCek: { value: 0 }, uAcik: { value: 1 }, uTek: { value: 1 }, uDolu: { value: 0 }, uIP: { value: new THREE.Matrix4() }, uCW: { value: new THREE.Matrix4() } };
 const fon = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({
   uniforms: uO, depthTest: false, depthWrite: false,
   vertexShader: `uniform mat4 uIP, uCW; varying vec3 vYon;
     void main(){ vec4 q = uIP * vec4(position.xy, 1.0, 1.0); vYon = mat3(uCW) * (q.xyz / q.w); gl_Position = vec4(position.xy, 1.0, 1.0); }`,
-  fragmentShader: SOK + `uniform float uGuc, uT, uR, uZemin, uAltin, uGen, uFaz, uVurus, uOrta, uCek, uAcik; uniform vec3 uRenk, uGovde; uniform vec2 uYer; uniform mat4 uCW; varying vec3 vYon;
+  fragmentShader: SOK + `uniform float uGuc, uT, uR, uZemin, uAltin, uGen, uFaz, uVurus, uOrta, uCek, uAcik, uTek, uDolu; uniform vec3 uRenk, uGovde; uniform vec2 uYer; uniform mat4 uCW; varying vec3 vYon;
     uniform float uOX;
     #define OX uOX
-    const float OT = ${ODA.tavan}, OA = ${ODA.arka}, HUCRE = 0.21;
+    const float OT = ${ODA.tavan}, OA = ${ODA.arka}, HUCRE = 0.44;
     float h2(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
     // çizgileri büken alan (köşelerde kesintisiz, çünkü yüzeyde değil mekânda tanımlı)
     vec3 alan(vec3 p, vec3 kure, float dr){
@@ -66,14 +66,14 @@ const fon = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMateri
         sin(p.y * 1.7 + f * 1.1 + p.z * 0.7) + 0.5 * sin(p.z * 2.3 - f * 0.8),
         sin(p.z * 1.5 + f * 0.9 + p.x * 0.8) + 0.5 * sin(p.x * 2.1 + f * 1.3),
         sin(p.x * 1.4 - f + p.y * 0.9) + 0.5 * sin(p.y * 2.6 + f * 0.7));
-      for (int i = 0; i < 4; i++) {                                                   // gezinen kabartılar, vuruşta şişer
+      for (int i = 0; i < 2; i++) {                                                   // gezinen kabartılar, vuruşta şişer
         float k = float(i); vec3 c = vec3(OX * 0.85 * sin(f * 0.31 + k * 2.1), 0.15 + 0.9 * sin(f * 0.43 + k * 1.3), -1.7 + 1.7 * sin(f * 0.27 + k * 1.7)), d = p - c;
         float yon = mod(k, 2.0) < 0.5 ? 1.0 : -0.75; F -= d * exp(-dot(d, d) * 0.95) * yon * min(0.80, uGen * (0.45 + 0.75 * uVurus));
       }
       vec3 a = p - vec3(uGovde.x, uZemin, -0.1), b = p - vec3(uYer, OA);              // ayak altı ve kürenin arkasındaki duvar kişiyle birlikte bükülür
       F -= a * exp(-dot(a, a) * 1.5) * uGovde.z * min(0.6, 0.10 * uGen + 0.45 * uGen * uVurus);
       F -= b * exp(-dot(b, b) * 1.1) * clamp(0.25 * uGen + 0.35 * uVurus * uGen + uCek, -0.9, 0.72);
-      F += uGen * uOrta * 0.045 * sin(p.yzx * 8.0 + f * 4.0);
+      F += uGen * uOrta * 0.016 * sin(p.yzx * 5.0 + f * 4.0);
       vec3 m = p - kure; F -= normalize(m) * (vurHalka(dr) * 0.13 + sokHalka(dr) * 0.30 * uSokYon);
       return F;
     }
@@ -87,25 +87,26 @@ const fon = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMateri
       vec3 F = alan(p, kure, dr), q = p + F - vec3(0.0, uZemin, OA);
       // ızgara
       vec2 g = (yuz == 0 ? q.zy : yuz == 2 ? q.xy : q.xz) / HUCRE, e = abs(fract(g + 0.5) - 0.5), w = min(fwidth(g), vec2(0.6));
-      float kal = 0.037 + 0.014 * uVurus * uGen + 0.05 * sh; vec2 ln = 1.0 - smoothstep(vec2(kal) - w * 0.5, vec2(kal) + w * 0.9, e); float cizgi = max(ln.x, ln.y);
+      float kal = 0.0085 + 0.006 * uVurus * uGen + 0.020 * sh; vec2 ln = 1.0 - smoothstep(vec2(kal) - w * 0.4, vec2(kal) + w * 1.0, e);
+      float cizgi = mix(max(ln.x, ln.y), ln.x, uTek);
+      cizgi *= smoothstep(0.55, 0.25, w.x) * (uTek > 0.5 ? 1.0 : smoothstep(0.6, 0.3, w.y));   // köşelerde kesik çizgi oluşmasın
+      // bedenin çevresi sakin kalsın: figürün arkasında çizgiler solar
+      vec3 on = ro + rd * ((-0.1 - ro.z) / rd.z); vec2 bd = vec2(on.x - uGovde.x, max(0.0, abs(on.y - 0.5 * (uGovde.y + uZemin)) - 0.5 * (uGovde.y - uZemin))); cizgi *= 1.0 - 0.75 * uDolu * exp(-dot(bd, bd) * 2.6);
+      cizgi *= mix(0.42, 0.85, clamp(uGen * 0.8 + vh + sh, 0.0, 1.0));                  // sessizken çizgiler soluk, ses açıldıkça belirgin
       // köşe ve temas gölgeleri
-      float ao = 1.0; if (yuz != 0) ao *= 1.0 - 0.20 * exp(-(OX - abs(p.x)) * 3.2); if (yuz != 1) { ao *= 1.0 - 0.26 * exp(-(p.y - uZemin) * 3.4); ao *= 1.0 - 0.10 * exp(-(OT - p.y) * 3.0); } if (yuz != 2) ao *= 1.0 - 0.22 * exp(-(p.z - OA) * 2.8);
+      float ao = 1.0; if (yuz != 0) ao *= 1.0 - 0.09 * exp(-(OX - abs(p.x)) * 3.2); if (yuz != 1) { ao *= 1.0 - 0.10 * exp(-(p.y - uZemin) * 3.0); ao *= 1.0 - 0.10 * exp(-(OT - p.y) * 3.0); } if (yuz != 2) ao *= 1.0 - 0.10 * exp(-(p.z - OA) * 2.4);
       vec2 ay = (p.xz - vec2(uGovde.x, -0.06)) * vec2(1.0, 1.5); float golge = zemin * uGovde.z * (0.42 * exp(-dot(ay, ay) * 9.0) + 0.20 * exp(-dot(ay, ay) * 1.7));
       // ışıklı tavandan gelen yumuşak ışık
-      float yuk = (p.y - uZemin) / (OT - uZemin), isik = yuz == 1 ? 0.93 : mix(0.74, 0.97, smoothstep(0.0, 1.0, yuk)); if (yuz == 0) isik *= p.x < 0.0 ? 0.95 : 0.90;
+      float yuk = (p.y - uZemin) / (OT - uZemin), isik = yuz == 1 ? 0.93 : mix(0.86, 0.95, smoothstep(0.0, 1.0, yuk)); if (yuz == 0) isik *= p.x < 0.0 ? 0.95 : 0.90;
       isik *= ao * (1.0 - golge) * (1.0 + 0.22 * clamp(dot(F, vec3(0.35, 0.6, 0.45)), -0.5, 0.5));
       vec3 kr = mix(uRenk, vec3(1.0, 0.70, 0.18), clamp(uAltin * 1.2, 0.0, 1.0));
-      float nl = max(dot(n, L / d3), 0.0), boya = clamp(uGuc * nl * 0.62 / (0.50 + d3 * d3) + uAltin * 0.18, 0.0, 0.85);
+      float nl = max(dot(n, L / d3), 0.0), boya = clamp(uGuc * nl * 0.30 / (0.50 + d3 * d3) + uAltin * 0.18, 0.0, 0.85);
       // açık kip: beyaz oda, siyah çizgi — koyu kip: siyah oda, beyaz çizgi
-      vec3 duvar = mix(vec3(0.030, 0.030, 0.036), vec3(0.93, 0.905, 0.925), uAcik) * isik; duvar = mix(duvar, duvar * kr * 1.30 + kr * 0.04, boya) + (1.0 - uAcik) * kr * boya * 0.16;
+      vec3 duvar = mix(vec3(0.030, 0.030, 0.036), vec3(0.955, 0.945, 0.948), uAcik) * isik; duvar = mix(duvar, duvar * kr * 1.30 + kr * 0.04, boya) + (1.0 - uAcik) * kr * boya * 0.16;
       vec3 cz = mix(vec3(0.86, 0.87, 0.92) * (0.35 + 0.65 * isik), vec3(0.030, 0.028, 0.034), uAcik);
       float renkli = clamp(vh * 1.5 + sh * 1.6 + uAltin * 0.8, 0.0, 1.0); vec3 dal = mix(uAcik > 0.5 ? vec3(0.10, 0.11, 0.14) : vec3(0.75, 0.80, 0.88), kr * mix(1.2, 0.95, uAcik), step(0.0, uSokYon)); // vuruş halkası geçtiği çizgiyi boyar
       cz = mix(cz, dal, renkli);
       vec3 c = mix(duvar + dal * sh * (uAcik > 0.5 ? 0.0 : 0.10), cz, cizgi); c = mix(c, c * (kr * 0.55 + 0.45), clamp(sh * 1.1, 0.0, 0.8) * step(0.0, uSokYon) * uAcik);
-      // tavandaki ışık panelleri
-      if (tavan > 0.5) { vec2 b = vec2(OX * 0.68, 1.95), o = p.xz - vec2(0.0, -0.95); if (abs(o.x) < b.x && abs(o.y) < b.y) {
-        vec2 pn = vec2(b.x / 3.0, 0.65), f = abs(fract(o / pn) - 0.5) * pn, k = pn * 0.5 - f; float cv = smoothstep(0.012, 0.022, min(k.x, k.y)) * smoothstep(0.0, 0.03, min(b.x - abs(o.x), b.y - abs(o.y)));
-        float ic = 0.90 + 0.10 * smoothstep(0.0, 0.16, min(k.x, k.y)); vec3 pr = mix(vec3(1.0, 0.995, 0.98), kr, 0.10 + 0.25 * uVurus * uGen); c = mix(vec3(0.16), pr * ic * mix(0.30 + 0.5 * uVurus * uGen, 1.04, uAcik), cv); } }
       // durunca ışıklar söner
       c *= mix(mix(0.30, 0.17, uAcik), 1.0, cl);
       vec2 sc = vYon.xy / -vYon.z; c *= 1.0 - 0.16 * smoothstep(0.25, 0.62, length(sc * vec2(0.7, 1.0)));
@@ -250,11 +251,22 @@ parcacik.frustumCulled = false; parcacik.renderOrder = 3; scene.add(parcacik);
 
 let maske = null, mw = 0, mh = 0; const liste = { a: new Int32Array(0), n: 0 };
 const dolu = (px, py) => px >= 0 && py >= 0 && px < mw && py < mh && maske[(py | 0) * mw + (px | 0)] > 0.5;
-const x2m = (x) => (0.5 - x / (2 * en)) * mw, y2m = (y) => (0.5 - y / 2) * mh; // aynalı
+// Yerleşim: kişi kameraya yakın da dursa uzak da, odada hep aynı boyda ve zeminin üstünde görünür.
+let YK = 1, YO = 0, ayakVar = false; const ZEMIN = -0.98, BOY_S = 0.36;
+const x2m = (x) => (0.5 - x / YK / (2 * en)) * mw, y2m = (y) => (0.5 - (y - YO) / YK / 2) * mh; // aynalı
+function yerlestir(lm, w, h, ilk, dt) {
+  const X = (i) => (0.5 - lm[i].x) * 2 * en, Y = (i) => (0.5 - lm[i].y) * 2;
+  const sr = Math.max(0.06, Math.hypot(X(11) - X(12), Y(11) - Y(12)), Math.hypot((X(11) + X(12) - X(23) - X(24)) / 2, (Y(11) + Y(12) - Y(23) - Y(24)) / 2) * 0.68);
+  const alt = liste.n ? ((liste.a[(liste.n * 0.997) | 0] / w) | 0) / h : 1, gorunur = Math.min(lm[27].visibility ?? 1, lm[28].visibility ?? 1) > 0.4;
+  ayakVar = alt < (ayakVar ? 0.992 : 0.975) && gorunur && Math.max(lm[27].y, lm[28].y) < 1;   // ayaklar gerçekten kadrajda mı
+  const k = kis(BOY_S / sr, 0.3, 1.7), q = ilk ? 1 : 1 - Math.exp(-dt / 1.4), q2 = ilk ? 1 : 1 - Math.exp(-dt / 0.7);
+  const onceY = Y(0) * YK + YO; YK += (k - YK) * q; if (!ilk) YO = onceY - Y(0) * YK;                // ölçek değişirken baş yerinde kalır
+  const hedef = ayakVar ? ZEMIN + 0.015 - (0.5 - alt) * 2 * YK : 0.52 - Y(0) * YK; YO += (hedef - YO) * q2;
+}
 function yenidenBagla(i, uzak) {
   if (!liste.n) return false;
   const k = liste.a[(Math.random() * liste.n) | 0], px = k % mw + Math.random(), py = ((k / mw) | 0) + Math.random();
-  const x = (0.5 - px / mw) * 2 * en, y = (0.5 - py / mh) * 2;
+  const x = (0.5 - px / mw) * 2 * en * YK, y = (0.5 - py / mh) * 2 * YK + YO;
   let ei = 0, ed = 1e9, et = 0, eu = 0;
   for (let b = 0; b < KS; b++) {
     const ax = kHam[b * 4], ay = kHam[b * 4 + 1], ex = kHam[b * 4 + 2] - ax, ey = kHam[b * 4 + 3] - ay, L2 = ex * ex + ey * ey + 1e-6;
@@ -284,13 +296,13 @@ const lGeo = new THREE.InstancedBufferGeometry();
 { const v = [], ix = []; for (let k = 0; k < LK; k++) { v.push(k / (LK - 1), -1, 0, k / (LK - 1), 1, 0); if (k) { const a = k * 2 - 2; ix.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); } } lGeo.setAttribute('position', new THREE.Float32BufferAttribute(v, 3)); lGeo.setIndex(ix); }
 const laA = new THREE.InstancedBufferAttribute(lA, 4).setUsage(THREE.DynamicDrawUsage), laB = new THREE.InstancedBufferAttribute(lB, 4).setUsage(THREE.DynamicDrawUsage);
 lGeo.setAttribute('aA', laA); lGeo.setAttribute('aB', laB); lGeo.instanceCount = LN;
-const uL = { ...uD, uAcik: uO.uAcik, uZemin: uO.uZemin, uAyna: { value: 0 }, uG: { value: gecDoku }, uKafa: { value: 0 }, uKes: { value: 0 }, uS: { value: .34 }, uT: { value: 0 }, uKivir: { value: 1 }, uRuzgar: { value: new THREE.Vector2() }, uKure: { value: new THREE.Vector3() }, uR: { value: .25 }, uIsik: { value: 0 }, uSicak: { value: SARKI[0].sicak.clone() }, uRenk: { value: 0 }, uAltin: { value: 0 }, uFav: { value: 0 }, uBas: { value: 0 }, uPik: { value: 1 / 720 }, uZ: { value: KEMIK.map(k => k[2]) } };
+const uL = { ...uD, uAcik: uO.uAcik, uZemin: uO.uZemin, uAyak: { value: 1 }, uAlt: { value: -1 }, uG: { value: gecDoku }, uKafa: { value: 0 }, uKes: { value: 0 }, uS: { value: .34 }, uT: { value: 0 }, uKivir: { value: 1 }, uRuzgar: { value: new THREE.Vector2() }, uKure: { value: new THREE.Vector3() }, uR: { value: .25 }, uIsik: { value: 0 }, uSicak: { value: SARKI[0].sicak.clone() }, uRenk: { value: 0 }, uAltin: { value: 0 }, uFav: { value: 0 }, uBas: { value: 0 }, uPik: { value: 1 / 720 }, uZ: { value: KEMIK.map(k => k[2]) } };
 const lifRuzgar = new THREE.Vector2(); let lifRenk = 0;
 const lifler = new THREE.Mesh(lGeo, new THREE.ShaderMaterial({
   uniforms: uL, transparent: true, depthWrite: false, side: THREE.DoubleSide,
   vertexShader: `
     precision highp float; precision highp sampler2D;
-    ${SOK}    attribute vec4 aA, aB; uniform sampler2D uG; uniform int uKafa; uniform float uKes, uS, uT, uKivir, uR, uIsik, uRenk, uAltin, uFav, uBas, uPik, uAyna, uZemin, uAcik, uZ[${KS}];
+    ${SOK}    attribute vec4 aA, aB; uniform sampler2D uG; uniform int uKafa; uniform float uKes, uS, uT, uKivir, uR, uIsik, uRenk, uAltin, uFav, uBas, uPik, uAyak, uAlt, uZemin, uAcik, uZ[${KS}];
     uniform vec2 uRuzgar; uniform vec3 uKure, uSicak; varying vec4 vC; varying float vK;
     float h(float n){ return fract(sin(n * 91.345) * 47453.5453); }
     vec4 kemik(int b, float yas){ float r = min(yas * 60.0 + uKes, ${GH - 2}.0), i = floor(r); int k = int(i);
@@ -306,7 +318,7 @@ const lifler = new THREE.Mesh(lGeo, new THREE.ShaderMaterial({
       p += uRuzgar * f * uS * (0.15 + h(sd + 8.3)) + q * f * length(uRuzgar) * uS * 0.12;
       p.y -= f * uS * (1.0 - can) * (0.35 + 0.75 * h(sd + 4.4));                        // durunca lifler cansız sarkar
       vec2 kd = p - uKure.xy; float kl = length(kd) + 1e-4; p += kd / kl * (sokHalka(kl) * uSokYon * 0.10 + vurHalka(kl) * 0.028) * (0.4 + s);
-      float z = uZ[kb]; p *= (${D}.0 - z) / ${D}.0; p.y = max(p.y, uZemin + 0.012 * h(sd + 7.7)); return vec3(p, z + cos(th) * rr * uS * 0.8);
+      float z = uZ[kb]; p *= (${D}.0 - z) / ${D}.0; if (uAyak > 0.5) p.y = max(p.y, uZemin + 0.012 * h(sd + 7.7)); return vec3(p, z + cos(th) * rr * uS * 0.8);
     }
     void main(){
       vK = position.y; float s = position.x; kb = int(aA.x + 0.5);
@@ -317,7 +329,6 @@ const lifler = new THREE.Mesh(lGeo, new THREE.ShaderMaterial({
       float yumusak = step(0.70, h(sd + 12.0));                                    // bir kısmı netlik dışı, kalın ve soluk
       float kal = mix(0.0020 + 0.0020 * h(sd + 2.0), 0.0090 + 0.0060 * uAcik, yumusak) * (1.0 - 0.55 * s); kal = max(kal, uPik * 0.75);
       vec3 P = p + vec3(vec2(-t.y, t.x) * position.y * kal, 0.0);
-      float ay = P.y - uZemin; if (uAyna > 0.5) P.y = uZemin - max(ay, 0.0);
       gl_Position = projectionMatrix * modelViewMatrix * vec4(P, 1.0);
       float th = aci0 + sar * s, on = cos(th);
       float uz = clamp(tl / ds / uS, 0.0, 2.5);                                     // lif boyu: hareket
@@ -330,24 +341,22 @@ const lifler = new THREE.Mesh(lGeo, new THREE.ShaderMaterial({
       float altin = step(h(sd + 21.0) + 0.002, 0.22 * uFav + uAltin);
       vec3 c = mix(vec3(0.96, 0.94, 0.92), uSicak * 1.1, clamp(y * 0.65 + uRenk * 0.85, 0.0, 0.9)); c = mix(c, vec3(1.0, 0.72, 0.24), altin * 0.9);
       c = mix(c, uSokYon > 0.0 ? uSicak * 1.25 : vec3(0.85, 0.90, 1.0), clamp(sh * 0.9 + vh * 0.6, 0.0, 0.95)); a = min(1.0, a * (1.0 + sh * 1.2));
-      if (uAyna > 0.5) a *= 0.42 * exp(-max(ay, 0.0) * 2.2) * step(0.0, ay);
+      a *= mix(smoothstep(uAlt + 0.02, uAlt + 0.55, p.y), 1.0, uAyak);                  // ayaklar kadrajda değilse beden aşağıya doğru dağılarak biter
       vec4 koyuR = vec4(min(c * (sh * 0.9 + vh * 0.35 + ton * (1.0 + uBas * 0.3) + y * 0.22 + altin * 0.22 + uRenk * 0.28), vec3(1.0)), a);
-      float sat = clamp(max(max(sh, vh * 0.6), max(uRenk * 0.8, altin * 0.95)) + y * 0.40, 0.0, 1.0);
+      float sat = clamp(max(max(sh, vh * 0.6), max(uRenk * 0.8, altin * 0.95)) + y * 0.14, 0.0, 1.0);
       vec3 murek = mix(mix(vec3(0.40, 0.39, 0.42), vec3(0.015, 0.015, 0.025), clamp(ton * 1.25, 0.0, 1.0)), vec3(0.085, 0.082, 0.095), yumusak * 0.85), rk = altin > 0.5 ? vec3(0.86, 0.52, 0.02) : uSicak * vec3(0.92, 0.80, 0.88);
       if (uSokYon < 0.0 && sh > 0.05) rk = vec3(0.05);
-      vec4 acikR = vec4(mix(murek, rk * (0.55 + 0.45 * ton), sat), min(1.0, a * mix(1.35, 4.2, yumusak))); if (uAyna > 0.5) acikR.a *= 0.45;
+      vec4 acikR = vec4(mix(murek, rk * (0.55 + 0.45 * ton), sat), min(1.0, a * mix(1.35, 4.2, yumusak)));
       vC = mix(koyuR, acikR, uAcik);
     }`,
   fragmentShader: `varying vec4 vC; varying float vK; void main(){ gl_FragColor = vec4(vC.rgb, vC.a * (1.0 - vK * vK)); }`,
 }));
 lifler.frustumCulled = false; lifler.renderOrder = 4; scene.add(lifler);
-const aGeo = new THREE.InstancedBufferGeometry(); aGeo.setAttribute('position', lGeo.attributes.position); aGeo.setIndex(lGeo.index); aGeo.setAttribute('aA', laA); aGeo.setAttribute('aB', laB); aGeo.instanceCount = LN >> 1;
-const aMat = lifler.material.clone(); aMat.uniforms = { ...uL, uAyna: { value: 1 } }; aMat.depthTest = false;
-const yansima = new THREE.Mesh(aGeo, aMat); yansima.frustumCulled = false; yansima.renderOrder = -5; scene.add(yansima);
+
 
 function lifBagla(i) {
   if (!liste.n) return false;
-  const k = liste.a[(Math.random() * liste.n) | 0], x = (0.5 - (k % mw + Math.random()) / mw) * 2 * en, y = (0.5 - (((k / mw) | 0) + Math.random()) / mh) * 2;
+  const k = liste.a[(Math.random() * liste.n) | 0], x = (0.5 - (k % mw + Math.random()) / mw) * 2 * en * YK, y = (0.5 - (((k / mw) | 0) + Math.random()) / mh) * 2 * YK + YO;
   let ei = 0, ed = 1e9, et = 0, eu = 0, nx = 0, ny = 0, qx = 0, qy = 0;
   for (let b = 0; b < KS; b++) {
     const ax = kHam[b * 4], ay = kHam[b * 4 + 1], ex = kHam[b * 4 + 2] - ax, ey = kHam[b * 4 + 3] - ay, L = Math.sqrt(ex * ex + ey * ey) + 1e-6;
@@ -390,8 +399,10 @@ function isle(lm, m, w, h, t) {
   const yeni = lm && lm.length === 33;
   if (!yeni || !m) return;
   const ilk = t - bedenT > 600, dt = Math.max(0.01, (t - sonTespitT) / 1000); sonTespitT = t; bedenT = t; bedenVar = true;
+  maskeyiOku(m, w, h); if (liste.n < 40) maskeyiOku(ornekMaske(lm), oc.width, oc.height); // maske boşsa iskeletten doldur
+  yerlestir(lm, mw, mh, ilk, Math.min(0.2, dt));
   for (let i = 0; i < 33; i++) {
-    const x = (0.5 - lm[i].x) * 2 * en, y = (0.5 - lm[i].y) * 2; ham[i * 2] = x; ham[i * 2 + 1] = y; gor[i] = lm[i].visibility ?? 1;
+    const x = (0.5 - lm[i].x) * 2 * en * YK, y = (0.5 - lm[i].y) * 2 * YK + YO; ham[i * 2] = x; ham[i * 2 + 1] = y; gor[i] = lm[i].visibility ?? 1;
     // dururken yumuşak, hızlanınca hızlı (titreme olmadan gecikmesiz)
     const v = Math.hypot(x - hedefP[i * 2], y - hedefP[i * 2 + 1]) / dt, a = ilk ? 1 : kis(0.28 + v * 0.55, 0, 1);
     hedefP[i * 2] += (x - hedefP[i * 2]) * a; hedefP[i * 2 + 1] += (y - hedefP[i * 2 + 1]) * a;
@@ -399,7 +410,6 @@ function isle(lm, m, w, h, t) {
   if (ilk) cizP.set(hedefP);
   const om = Math.hypot(ham[22] - ham[24], ham[23] - ham[25]), gv = Math.hypot((ham[22] + ham[24] - ham[46] - ham[48]) / 2, (ham[23] + ham[25] - ham[47] - ham[49]) / 2);
   SHam = Math.max(0.06, om, gv * 0.68); S += (SHam - S) * (ilk ? 1 : 0.15);
-  maskeyiOku(m, w, h); if (liste.n < 40) maskeyiOku(ornekMaske(lm), oc.width, oc.height); // maske boşsa iskeletten doldur
   kemikHesapla(ham, kHam);
   if (ilk) { kemikHesapla(cizP, kCiz); gecmisDoldur(); }
   if (liste.n < 40) return;
@@ -519,7 +529,7 @@ function kureGuncelle(t, dt) {
     if (yv !== k.yuva) { if (yv * k.yuva < 0) { k.olc = 0; k.x = yuva.x + yv * 4.2 * S; } k.yuva = yv; }
     const tx = a ? km.x : yuva.x + yv * 3.1 * S, ty = a ? Math.min(km.y + kalk * 2.1 * S, Math.max(km.y, 0.94 - R * 1.25)) : yuva.y + (0.1 + Math.sin(t / 1300 + i * 2) * 0.07) * S;
     const yer = Math.abs(k.x - tx) > 0.6 * S || kalk > 0, h = 1 - Math.exp(-dt * (a ? (yer ? 7 : 30) : 5)); k.x += (tx - k.x) * h; k.y += (ty - k.y) * h; k.z += ((a ? 0 : -0.5) - k.z) * h;
-    const o = a ? 1 : oyun ? 0.26 : 0; k.olc += (o - k.olc) * (1 - Math.exp(-dt * 5));
+    const o = a ? 1 : oyun ? 0.17 : 0; k.olc += (o - k.olc) * (1 - Math.exp(-dt * 5));
     const u = k.u, e = a ? sesG : 0.16, bb = a ? bas : 0;
     u.uZaman.value += dt * (0.5 + e * 0.9 + bb) * (a ? can : 1); u.uSes.value += (e + kalk * 0.4 * (a ? 1 : 0) - u.uSes.value) * Math.min(1, dt * 12); u.uBas.value = bb;
     if (!a) u.uKutup.value += (1 - u.uKutup.value) * Math.min(1, dt * 6);
@@ -541,8 +551,8 @@ function kureGuncelle(t, dt) {
   uL.uKure.value.set(kk.x, kk.y, 0); uL.uR.value = R; uL.uIsik.value = (0.15 + sesG * 0.75 + parla) * kk.olc * can; uL.uSicak.value.lerp(kk.p.sicak, Math.min(1, dt * 6)); uL.uAltin.value = kalk * 1.1; uL.uFav.value = kk.fav; uL.uBas.value = bas;
   uO.uRenk.value.copy(uL.uSicak.value); uO.uGuc.value = (0.3 + sesG + bas + kalk) * can + parla * 5; uO.uYer.value.set(kk.x, kk.y); uO.uT.value = (t / 1000) % 10; uO.uR.value = R; uO.uAltin.value = kalk;
   // zemin, kişinin ayaklarının bastığı yere oturur
-  { const ay = varMi && gor[27] > 0.5 && gor[28] > 0.5 ? kis(Math.min(cizP[55], cizP[57], cizP[63], cizP[65]) - 0.035, -1.12, -0.6) : -0.98; uO.uZemin.value += (ay - uO.uZemin.value) * Math.min(1, dt * 0.9);
-    const g = uO.uGovde.value; g.x += ((varMi ? (cizP[46] + cizP[48]) / 2 : g.x) - g.x) * Math.min(1, dt * 14); g.y += ((varMi ? cizP[1] + 0.38 * S : g.y) - g.y) * Math.min(1, dt * 10); g.z += ((varMi ? 1 : 0) - g.z) * Math.min(1, dt * 3); }
+  { uO.uZemin.value = ZEMIN; uO.uDolu.value += ((varMi ? 1 : 0) - uO.uDolu.value) * Math.min(1, dt * 3); uL.uAyak.value += ((ayakVar || !varMi ? 1 : 0) - uL.uAyak.value) * Math.min(1, dt * 5); uL.uAlt.value = YO - YK;
+    const g = uO.uGovde.value; g.x += ((varMi ? (cizP[46] + cizP[48]) / 2 : g.x) - g.x) * Math.min(1, dt * 14); g.y += ((varMi ? cizP[1] + 0.38 * S : g.y) - g.y) * Math.min(1, dt * 10); g.z += ((varMi && ayakVar ? 1 : 0) - g.z) * Math.min(1, dt * 3); }
   uP.uKure.value.set(kk.x, kk.y, 0); uP.uR.value = R; uP.uIsik.value = can * (0.12 + sesG * 0.75 + bas * 0.4 * (0.2 + sesG)) * kk.olc; uP.uTut.value = uK.uTut.value; uP.uPar.value = 1 + kalk * 0.9 + bas * 0.25; uP.uSicak.value.lerp(kk.p.sicak, Math.min(1, dt * 5));
 }
 let basT = performance.now();
@@ -674,13 +684,13 @@ $('ornek').onclick = () => { ornek = true; ornekT0 = performance.now(); sesKur()
 $('kameralar').onchange = async (e) => { try { ornek = false; await kameraAc(e.target.value); kayit.yaz(e.target.value); } catch (x) { hata = 'kamera: ' + x.message; $('tani').classList.add('acik'); } };
 const tam = () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen();
 $('tamEkran').onclick = tam;
-addEventListener('keydown', (e) => { if (e.target.tagName === 'SELECT') return; if (e.key === 'f') tam(); if (e.key === 'k') { acikHedef = 1 - acikHedef; document.body.classList.toggle('acik', acikHedef > 0.5); } if (e.key === 'd') $('tani').classList.toggle('acik'); });
+addEventListener('keydown', (e) => { if (e.target.tagName === 'SELECT') return; if (e.key === 'f') tam(); if (e.key === 'l') uO.uTek.value = 1 - uO.uTek.value; if (e.key === 'k') { acikHedef = 1 - acikHedef; document.body.classList.toggle('acik', acikHedef > 0.5); } if (e.key === 'd') $('tani').classList.toggle('acik'); });
 let fareZ = 0; addEventListener('pointermove', () => { document.body.classList.add('fare'); clearTimeout(fareZ); fareZ = setTimeout(() => document.body.classList.remove('fare'), 2200); });
 addEventListener('error', (e) => { hata = String(e.message).slice(0, 140); }); addEventListener('unhandledrejection', (e) => { hata = String(e.reason && e.reason.message || e.reason).slice(0, 140); });
 document.addEventListener('visibilitychange', () => { if (!document.hidden && sb) sb.resume(); });
 
 // ---------------------------------------------------------------- kamerasız örnek beden (deneme ve sunum yedeği)
-let ornek = false, ornekT0 = 0, ornekSon = 0; const oc = document.createElement('canvas'); oc.width = 480; oc.height = 270; const ox = oc.getContext('2d', { willReadFrequently: true });
+let ornekYakin = 1; let ornek = false, ornekT0 = 0, ornekSon = 0; const oc = document.createElement('canvas'); oc.width = 480; oc.height = 270; const ox = oc.getContext('2d', { willReadFrequently: true });
 function ornekPoz(s) { // s: saniye. Eller: aşağıda → küreye → sıkıştır → çek → indir
   const d = s % 40, g = (a, b) => yumusat(a, b, d);
   const kay = (g(15, 15.8) - g(27.2, 28)) * 0.16, yuk = g(18, 18.8) - g(20.4, 21.2), com = g(22.6, 23.4) - g(24.6, 25.4), cpr = g(29.4, 30.1) - g(31.6, 32.3), tac = g(34.4, 35.2) - g(36.8, 37.6); // yana adım, kollar yukarı, çömelme
@@ -703,9 +713,9 @@ function ornekPoz(s) { // s: saniye. Eller: aşağıda → küreye → sıkışt
 }
 function ornekMaske(P) {
   const w = oc.width, h = oc.height, x = ox; x.fillStyle = '#000'; x.fillRect(0, 0, w, h); x.strokeStyle = x.fillStyle = '#fff'; x.lineCap = x.lineJoin = 'round';
-  const c = (k, ...n) => { x.lineWidth = k * h; x.beginPath(); n.forEach((i, j) => x[j ? 'lineTo' : 'moveTo'](P[i].x * w, P[i].y * h)); x.stroke(); };
-  x.beginPath(); x.ellipse(P[0].x * w, P[0].y * h, 0.05 * h, 0.067 * h, 0, 0, 7); x.fill(); x.lineWidth = 0.05 * h; x.beginPath(); x.moveTo(P[0].x * w, P[0].y * h); x.lineTo((P[11].x + P[12].x) / 2 * w, (P[11].y + P[12].y) / 2 * h); x.stroke();
-  x.lineWidth = 0.075 * h; x.beginPath(); [11, 12, 24, 23].forEach((i, j) => x[j ? 'lineTo' : 'moveTo'](P[i].x * w, P[i].y * h)); x.closePath(); x.fill(); x.stroke();
+  const c = (k, ...n) => { x.lineWidth = k * h * ornekYakin; x.beginPath(); n.forEach((i, j) => x[j ? 'lineTo' : 'moveTo'](P[i].x * w, P[i].y * h)); x.stroke(); };
+  x.beginPath(); x.ellipse(P[0].x * w, P[0].y * h, 0.05 * h * ornekYakin, 0.067 * h * ornekYakin, 0, 0, 7); x.fill(); x.lineWidth = 0.05 * h; x.beginPath(); x.moveTo(P[0].x * w, P[0].y * h); x.lineTo((P[11].x + P[12].x) / 2 * w, (P[11].y + P[12].y) / 2 * h); x.stroke();
+  x.lineWidth = 0.075 * h * ornekYakin; x.beginPath(); [11, 12, 24, 23].forEach((i, j) => x[j ? 'lineTo' : 'moveTo'](P[i].x * w, P[i].y * h)); x.closePath(); x.fill(); x.stroke();
   c(0.066, 11, 13); c(0.066, 12, 14); c(0.05, 13, 15); c(0.05, 14, 16); c(0.045, 15, 19); c(0.045, 16, 20); c(0.092, 23, 25); c(0.092, 24, 26); c(0.068, 25, 27); c(0.068, 26, 28); c(0.05, 27, 31); c(0.05, 28, 32);
   const im = x.getImageData(0, 0, w, h).data, m = new Float32Array(w * h); for (let i = 0; i < m.length; i++) m[i] = im[i * 4] / 255; return m;
 }
@@ -713,7 +723,7 @@ function ornekMaske(P) {
 // ---------------------------------------------------------------- döngü
 let onceki = performance.now(), fps = 0;
 function adim(t, dt) {
-  if (ornek) { if (t - ornekSon > 32) { ornekSon = t; en = 480 / 270; const P = ornekPoz((t - ornekT0) / 1000); isle(P, ornekMaske(P), 480, 270, t); } }
+  if (ornek) { if (t - ornekSon > 32) { ornekSon = t; en = 480 / 270; const P = ornekPoz((t - ornekT0) / 1000); if (ornekYakin !== 1) for (const q of P) { q.x = 0.5 + (q.x - 0.5) * ornekYakin; q.y = 0.17 + (q.y - 0.17) * ornekYakin + 0.05 * (ornekYakin - 1); } isle(P, ornekMaske(P), 480, 270, t); } }
   else { try { tespit(t); } catch (e) { hata = 'takip: ' + e.message; } }
   parcacikGuncelle(t, dt); lifGuncelle(t, dt); kureGuncelle(t, dt); dalgaKonumu(t, dt); sesGuncelle(document.body.classList.contains('oynuyor') ? sesG : 0, dt, t); renderer.render(scene, camera);
 }
@@ -730,4 +740,4 @@ renderer.setAnimationLoop(dongu);
 takipciYukle().then(() => { $('basla').disabled = false; $('basla').textContent = 'Kamerayı aç'; }).catch((e) => { console.error(e); $('basla').textContent = 'Takip yüklenemedi'; $('hata').textContent = 'Vücut takibi yüklenemedi. İnternet bağlantısını kontrol edip sayfayı yenile.'; hata = e.message; });
 if (new URLSearchParams(location.search).has('ornek')) { ornek = true; ornekT0 = performance.now(); girisiKapat(); }
 
-window.__kure = { get olcum() { return { genlik, vurus, orta: ortaSes, tempo, faz: akisFaz, bas }; }, set ritim(f) { denemeRitim = f; }, set acik(v) { acikHedef = v; uO.uAcik.value = v; }, get durdu() { return durdu; }, get can() { return can; }, tutus, hareket, favori, get aktif() { return aktif; }, get hareketlilik() { return hareketlilik; }, isle, adim, renderer, get kutup() { return kutup; }, get S() { return S; }, get hata() { return hata; }, get bedenVar() { return bedenVar; }, set ornekT0(v) { ornekT0 = v; }, basla, muzik, get hz() { return hz; }, get delege() { return delege; } };
+window.__kure = { set tek(v) { uO.uTek.value = v; }, get yer() { return { YK, YO, ayakVar }; }, set yakin(v) { ornekYakin = v; }, get olcum() { return { genlik, vurus, orta: ortaSes, tempo, faz: akisFaz, bas }; }, set ritim(f) { denemeRitim = f; }, set acik(v) { acikHedef = v; uO.uAcik.value = v; }, get durdu() { return durdu; }, get can() { return can; }, tutus, hareket, favori, get aktif() { return aktif; }, get hareketlilik() { return hareketlilik; }, isle, adim, renderer, get kutup() { return kutup; }, get S() { return S; }, get hata() { return hata; }, get bedenVar() { return bedenVar; }, set ornekT0(v) { ornekT0 = v; }, basla, muzik, get hz() { return hz; }, get delege() { return delege; } };
