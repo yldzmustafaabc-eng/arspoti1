@@ -33,10 +33,12 @@ export class Tutus {
     const el = (e, yon) => { const dx = (e.x - merkez.x) * yon / R, dy = Math.abs(e.y - merkez.y) / R; return { dx, dy, tamam: dx > a.yakinMin && dx < a.yakinMax && dy < a.dikeyPay }; };
     const l = el(sol, -1), r = el(sag, 1);
 
+    const dv = this._yOnce ? Math.abs(ortaY - this._yOnce.y) / S / Math.max(0.01, (t - this._yOnce.t) / 1000) : 0; this._yOnce = { y: ortaY, t };
+    this._dv = (this._dv || 0) * 0.6 + dv * 0.4; // eller geçip gidiyorsa (kol kaldırma) tutma sayma
     if (!this.tutuyor) {
       const uzak = (e) => sinir(1 - Math.max(0, Math.hypot(Math.max(0, Math.abs(e.dx) - 1), Math.max(0, e.dy - 0.5)) / 1.4), 0, 1);
       this.yakinlik = Math.min(uzak(l), uzak(r));
-      if (l.tamam && r.tamam && t - this._sonBirak > a.beklemeMs) {
+      if (l.tamam && r.tamam && this._dv < 1.4 && t - this._sonBirak > a.beklemeMs) {
         if (this._aday === null) this._aday = t;
         else if (t - this._aday >= a.tutmaMs) {
           this.tutuyor = true; this._aday = null; this._ref = { d, ses: this.ses, y: ortaY, t }; this._gecmis = [{ t, ses: this.ses, y: ortaY }]; this.olay = 'tuttu';

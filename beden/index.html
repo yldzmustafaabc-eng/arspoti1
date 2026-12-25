@@ -14,7 +14,9 @@
   #giris { position: fixed; inset: 0; display: grid; align-content: end; padding: clamp(24px, 6vw, 72px); background: linear-gradient(to top, rgba(3,4,6,.92), rgba(3,4,6,.2) 60%, transparent); transition: opacity .8s; }
   body.oynuyor #giris { opacity: 0; pointer-events: none; }
   #giris h1 { font-size: clamp(40px, 6.4vw, 84px); max-width: 9ch; }
-  #giris p { max-width: 46ch; margin: 14px 0 26px; color: #b9c4d8; font-size: 18px; }
+  #giris p { max-width: 46ch; margin: 14px 0 20px; color: #b9c4d8; font-size: 18px; }
+  #giris dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, max-content)); gap: 14px 34px; margin: 0 0 30px; }
+  #giris dt { font-weight: 600; } #giris dd { margin: 0; color: #9fabc2; }
   .eylem { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
   .btn-ana { background: #ffb45e; color: #2a1202; }
   #hata { color: var(--hata); margin-top: 16px; max-width: 60ch; min-height: 1.5em; }
@@ -32,8 +34,14 @@
 <body>
 <canvas id="sahne"></canvas>
 <div id="giris">
-  <h1 class="baslik">Müziği iki elinle tut</h1>
-  <p>Tüm vücudun kadraja girecek kadar geri çekil. Ellerini kürenin iki yanına getir, sonra sıkıştır ya da dışa doğru çek.</p>
+  <h1 class="baslik">Müziği bedeninle yönet</h1>
+  <p>Tüm vücudun kadraja girecek kadar geri çekil.</p>
+  <dl>
+    <div><dt>Küreyi sıkıştır, çek</dt><dd>Ses kısılır, açılır</dd></div>
+    <div><dt>Yana bir adım at</dt><dd>Şarkı değişir</dd></div>
+    <div><dt>İki kolunu yukarı kaldır</dt><dd>Favoriye eklenir</dd></div>
+    <div><dt>Çömel</dt><dd>Favoriden çıkar</dd></div>
+  </dl>
   <div class="eylem">
     <button id="basla" class="btn btn-ana" disabled>Hazırlanıyor…</button>
     <button id="ornek" class="btn btn-ikinci">Kamerasız örnek</button>
