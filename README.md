@@ -11,6 +11,7 @@ Deneyimde ekran, yazı, düğme ya da alışılmış ikon yoktur. Ne yapılacağ
 | Ana sayfa | https://yldzmustafaabc-eng.github.io/arspoti1/ |
 | AR deneyimi | https://yldzmustafaabc-eng.github.io/arspoti1/ar/ |
 | Bilgisayarda gezinti (AR olmadan) | https://yldzmustafaabc-eng.github.io/arspoti1/ar/?onizleme=1 |
+| Küre (bilgisayar + kamera, tüm vücut) | https://yldzmustafaabc-eng.github.io/arspoti1/beden/ |
 | Jest testi | https://yldzmustafaabc-eng.github.io/arspoti1/jest-test/ |
 | AR uyumluluk testi | https://yldzmustafaabc-eng.github.io/arspoti1/ar/tani.html |
 
@@ -41,6 +42,14 @@ Hepsi yalnızca iki el şekline dayanır: açık el ve yumruk. Anlamı hareketin
 
 Her jestte telefon kısa bir titreşim verir.
 
+## Küre (tüm vücut)
+
+Bilgisayara bağlı bir kamera tüm bedeni görür, beden ışık parçacıklarına dönüşür. Ortadaki 3D küre iki elle tutulur: sıkıştırınca içe çöker ve ses kısılır, dışa çekince esner ve ses açılır. Kollar indirilince küre bırakılır, ses kaldığı yerde kalır.
+
+- Fujifilm bağlıysa kendiliğinden seçilir; fareyi oynatınca kamera seçimi ve tam ekran çıkar. Tuşlar: F tam ekran, D tanı.
+- `beden/?ornek=1` kamerasız örneği açar.
+- Tutma motoru `beden/tutus.js`, testi `kaynak/testler/tutus_testleri.mjs`.
+
 ## Çalışma kipleri
 
 - **Kamera modu (varsayılan):** Arka kamera ve telefonun yön sensörüyle her Android telefonda çalışır. Eşik açılınca içeri otomatik girilir, boşluğa telefon çevrilerek bakılır.
@@ -54,6 +63,7 @@ Her jestte telefon kısa bir titreşim verir.
 |---|---|
 | `index.html`, `ortak.css` | Ana sayfa ve ortak tasarım sistemi |
 | `ar/` | AR deneyimi: `index.html`, `app.js` (eşik, boşluk, formlar, ses analizi, çizgisel el, hayalet el), `tani.html` |
+| `beden/` | Küre: vücut takibi (MediaPipe Pose Landmarker), ışık bedeni, şekil değiştiren küre |
 | `jest-test/` | Jest test sayfası ve jest motoru `gestures.js` |
 | `assets/muzik/` | Bu proje için üretilmiş üç telifsiz parça |
 | `assets/jestler.svg` | Ana sayfadaki jest çizimleri (çizgisel el) |
