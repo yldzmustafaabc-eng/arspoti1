@@ -130,7 +130,7 @@ const kureler = SARKI.map((p, i) => {
   return { p, u, g, m, h, yuva: 0, x: 0, y: 0.12, z: 0, olc: 0, fav: 0, dus: -1e9 };
 });
 let uK = kureler[0].u;
-const ipucuSol = parilti(0xcfe6ff, 3.2, 6), ipucuSag = parilti(0xcfe6ff, 3.2, 6); // kürenin iki yanında "buradan tut" ışıkları
+const ipucuSol = parilti(0xcfe6ff, 3.2, 6), ipucuSag = parilti(0xcfe6ff, 3.2, 6); ipucuSol.material.opacity = ipucuSag.material.opacity = 0; // kürenin iki yanında "buradan tut" ışıkları
 
 // ---------------------------------------------------------------- beden iskeleti
 // [a, b, z]: a ve b nokta karışımları; z: derinlik (ön kollar kürenin önünde)
