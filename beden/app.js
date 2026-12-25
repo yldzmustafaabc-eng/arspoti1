@@ -47,77 +47,69 @@ float canli(float d){ float g = smoothstep(-0.05, 0.05, (uSok.x - d) * uSokYon);
 `;
 
 // ---------------------------------------------------------------- ortam: yumuşak ışıklı koyu stüdyo fonu
-// Oda her karede ışın izleyerek çizilir (kutu): beton duvarlar, parlak zemin, solda üç yüksek pencere.
-const ODA = { x: 3.15, tavan: 1.92, arka: -3.3 };
-const uO = { ...uD, uOX: { value: ODA.x }, uRenk: { value: new THREE.Vector3(1, .56, .26) }, uGuc: { value: 0 }, uYer: { value: new THREE.Vector2() }, uR: { value: .25 }, uT: { value: 0 }, uZemin: { value: -0.98 }, uGovde: { value: new THREE.Vector3(0, .8, 0) }, uAltin: { value: 0 }, uIP: { value: new THREE.Matrix4() }, uCW: { value: new THREE.Matrix4() } };
+// Oda her karede ışın izleyerek çizilir (kutu): beyaz yüzeyler, siyah ızgara çizgileri, ışıklı tavan.
+// Çizgiler 3B bir alanla bükülür; alanın genliği ses düzeyi, hızı ve vuruşu ritimdir. Müzik durunca çizgiler dümdüz olur.
+const ODA = { x: 3.15, tavan: 1.44, arka: -3.3 };
+const uO = { ...uD, uOX: { value: ODA.x }, uRenk: { value: new THREE.Vector3(1, .56, .26) }, uGuc: { value: 0 }, uYer: { value: new THREE.Vector2() }, uR: { value: .25 }, uT: { value: 0 }, uZemin: { value: -0.98 }, uGovde: { value: new THREE.Vector3(0, .8, 0) }, uAltin: { value: 0 }, uGen: { value: 0 }, uFaz: { value: 0 }, uVurus: { value: 0 }, uOrta: { value: 0 }, uCek: { value: 0 }, uAcik: { value: 1 }, uIP: { value: new THREE.Matrix4() }, uCW: { value: new THREE.Matrix4() } };
 const fon = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({
   uniforms: uO, depthTest: false, depthWrite: false,
   vertexShader: `uniform mat4 uIP, uCW; varying vec3 vYon;
     void main(){ vec4 q = uIP * vec4(position.xy, 1.0, 1.0); vYon = mat3(uCW) * (q.xyz / q.w); gl_Position = vec4(position.xy, 1.0, 1.0); }`,
-  fragmentShader: SOK + `uniform float uGuc, uT, uR, uZemin, uAltin; uniform vec3 uRenk, uGovde; uniform vec2 uYer; uniform mat4 uCW; varying vec3 vYon;
+  fragmentShader: SOK + `uniform float uGuc, uT, uR, uZemin, uAltin, uGen, uFaz, uVurus, uOrta, uCek, uAcik; uniform vec3 uRenk, uGovde; uniform vec2 uYer; uniform mat4 uCW; varying vec3 vYon;
     uniform float uOX;
     #define OX uOX
-    const float OT = ${ODA.tavan}, OA = ${ODA.arka};
-    const vec3 GUN = normalize(vec3(0.80, -0.50, -0.20));                            // pencereden giren ışığın yönü
+    const float OT = ${ODA.tavan}, OA = ${ODA.arka}, HUCRE = 0.21;
     float h2(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
-    float gn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(h2(i), h2(i + vec2(1, 0)), f.x), mix(h2(i + vec2(0, 1)), h2(i + vec2(1, 1)), f.x), f.y); }
-    float fbm(vec2 p){ float a = 0.5, s = 0.0; for (int i = 0; i < 4; i++) { s += a * gn(p); p = p * 2.07 + 17.3; a *= 0.5; } return s; }
-    // sol duvardaki üç dikey pencere: q = duvardaki nokta (z, y), y = yumuşaklık
-    float pencere(vec2 q, float y){
-      float a = 0.0; for (int i = 0; i < 3; i++) { float dz = abs(q.x - (-2.45 + float(i) * 1.30)); a += smoothstep(0.33 + y, 0.33 - y, dz); }
-      return a * smoothstep(uZemin + 0.30 - y, uZemin + 0.30 + y, q.y) * smoothstep(1.62 + y, 1.62 - y, q.y);
-    }
-    float gunes(vec3 p){ float s = (p.x + OX) / GUN.x; vec3 q = p - GUN * s; return pencere(q.zy, 0.015 + 0.035 * s); }
-    // bedenin ve kürenin pencere ışığında bıraktığı gölge
-    float golge(vec3 p){
-      vec2 d = -GUN.xz, o = vec2(uGovde.x, -0.12) - p.xz; float s = max(0.0, dot(o, d) / dot(d, d)), y = p.y - GUN.y * s;
-      float u = length(d * s - o), en = 0.10 + 0.13 * smoothstep(-0.2, 0.3, y - (uGovde.y - 1.15)) * smoothstep(uGovde.y + 0.02, uGovde.y - 0.35, y);
-      float b = smoothstep(en + 0.05 + 0.05 * s, en * 0.45, u) * smoothstep(uGovde.y + 0.08, uGovde.y - 0.05, y) * step(0.0, dot(o, d)) * uGovde.z;
-      vec3 k = vec3(uYer, 0.0) - p; float sk = max(0.0, dot(k, -GUN)); float kd = length(k + GUN * sk); b = max(b, smoothstep(uR * 1.25, uR * 0.7, kd));
-      return 1.0 - 0.80 * b;
+    // çizgileri büken alan (köşelerde kesintisiz, çünkü yüzeyde değil mekânda tanımlı)
+    vec3 alan(vec3 p, vec3 kure, float dr){
+      float f = uFaz; vec3 F = uGen * 0.24 * vec3(
+        sin(p.y * 1.7 + f * 1.1 + p.z * 0.7) + 0.5 * sin(p.z * 2.3 - f * 0.8),
+        sin(p.z * 1.5 + f * 0.9 + p.x * 0.8) + 0.5 * sin(p.x * 2.1 + f * 1.3),
+        sin(p.x * 1.4 - f + p.y * 0.9) + 0.5 * sin(p.y * 2.6 + f * 0.7));
+      for (int i = 0; i < 4; i++) {                                                   // gezinen kabartılar, vuruşta şişer
+        float k = float(i); vec3 c = vec3(OX * 0.85 * sin(f * 0.31 + k * 2.1), 0.15 + 0.9 * sin(f * 0.43 + k * 1.3), -1.7 + 1.7 * sin(f * 0.27 + k * 1.7)), d = p - c;
+        float yon = mod(k, 2.0) < 0.5 ? 1.0 : -0.75; F -= d * exp(-dot(d, d) * 0.95) * yon * min(0.80, uGen * (0.45 + 0.75 * uVurus));
+      }
+      vec3 a = p - vec3(uGovde.x, uZemin, -0.1), b = p - vec3(uYer, OA);              // ayak altı ve kürenin arkasındaki duvar kişiyle birlikte bükülür
+      F -= a * exp(-dot(a, a) * 1.5) * uGovde.z * min(0.6, 0.10 * uGen + 0.45 * uGen * uVurus);
+      F -= b * exp(-dot(b, b) * 1.1) * clamp(0.25 * uGen + 0.35 * uVurus * uGen + uCek, -0.9, 0.72);
+      F += uGen * uOrta * 0.045 * sin(p.yzx * 8.0 + f * 4.0);
+      vec3 m = p - kure; F -= normalize(m) * (vurHalka(dr) * 0.13 + sokHalka(dr) * 0.30 * uSokYon);
+      return F;
     }
     void main(){
       vec3 ro = uCW[3].xyz, rd = normalize(vYon);
       vec3 t3 = vec3((rd.x > 0.0 ? OX - ro.x : -OX - ro.x) / rd.x, (rd.y > 0.0 ? OT - ro.y : uZemin - ro.y) / rd.y, (OA - ro.z) / min(rd.z, -1e-4));
-      float t = min(t3.x, min(t3.y, t3.z)); vec3 p = ro + rd * t, n; vec2 uv; float zemin = 0.0, tavan = 0.0;
-      if (t == t3.x) { n = vec3(-sign(rd.x), 0, 0); uv = vec2(p.z + 7.0, p.y); } else if (t == t3.z) { n = vec3(0, 0, 1); uv = p.xy; }
-      else { n = vec3(0, -sign(rd.y), 0); uv = p.xz; zemin = step(rd.y, 0.0); tavan = 1.0 - zemin; }
-      // malzeme: lekeli beton, kalıp derzleri ve bağlantı delikleri
-      float leke = fbm(uv * 1.3), ince = fbm(uv * 9.0 + 4.0), alb = 0.62 + 0.55 * (leke - 0.5) + 0.22 * (ince - 0.5);
-      vec2 pn = zemin > 0.5 ? vec2(1.9, 1.9) : vec2(1.26, 0.92), g = uv - (zemin > 0.5 ? vec2(0.95, 0.4) : vec2(0.63, uZemin)); vec2 hc = floor(g / pn), f = (fract(g / pn) - 0.5) * pn, kn = pn * 0.5 - abs(f);
-      alb *= 0.90 + 0.20 * h2(hc + 3.7);
-      float fw = 0.004 + t * 0.0009; alb *= 1.0 - 0.55 * smoothstep(fw * 1.8, fw * 0.4, min(kn.x, kn.y));
-      if (zemin + tavan < 0.5) { vec2 dl = abs(abs(f) - pn * vec2(0.32, 0.27)); alb *= 1.0 - 0.6 * smoothstep(0.024, 0.016, length(dl)); }
-      alb *= mix(1.0, 0.62, zemin) * mix(1.0, 0.7, tavan);
-      // köşelerde kararma
-      float ao = 1.0; if (n.x == 0.0) ao *= 1.0 - 0.55 * exp(-(OX - abs(p.x)) * 2.6); if (n.y == 0.0) { ao *= 1.0 - 0.55 * exp(-(p.y - uZemin) * 3.0); ao *= 1.0 - 0.5 * exp(-(OT - p.y) * 2.2); } if (n.z == 0.0) ao *= 1.0 - 0.55 * exp(-(p.z - OA) * 2.4);
-      // ışıklar
-      vec3 kure = vec3(uYer, 0.0), kr = mix(uRenk, vec3(1.0, 0.70, 0.24), clamp(uAltin, 0.0, 1.0)), L = kure - p; float d3 = length(L), nl = max(dot(n, L / d3), 0.0);
-      vec3 gunR = vec3(0.92, 0.95, 1.0);
-      vec3 isik = vec3(0.082, 0.080, 0.084) * (0.75 + 0.45 * smoothstep(OX, -OX, p.x)) * ao;                       // odanın loş dolgu ışığı
-      isik += gunR * gunes(p) * golge(p + n * 0.002) * max(dot(n, -GUN), 0.0) * 0.62;                              // pencere ışığı
-      isik += gunR * 0.050 * exp(-(p.x + OX) * 0.75) * ao * step(-OX + 0.001, p.x);
-      isik += kr * uGuc * nl * 0.72 / (0.60 + d3 * d3) * mix(1.0, ao, 0.5);                                          // kürenin rengi
-      if (zemin > 0.5) isik += vec3(0.95, 0.93, 0.90) * uGovde.z * 0.10 * exp(-dot(p.xz - vec2(uGovde.x, -0.1), p.xz - vec2(uGovde.x, -0.1)) * 2.4); // liflerin ışığı
-      vec3 c = isik * alb;
-      // sol duvarda pencerelerin kendisi
-      if (t == t3.x && rd.x < 0.0) { float w = pencere(p.zy, 0.008); float cz = min(abs(fract((p.z + 2.45 + 0.65) / 1.30) - 0.5) * 1.30, 1.0); float ka = smoothstep(0.010, 0.016, cz) * smoothstep(0.010, 0.016, abs(p.y - 0.55)); c = mix(c, gunR * (0.36 + 0.22 * smoothstep(uZemin, 1.6, p.y)) * ka, w); }
-      // cilalı zemin yansıması
-      if (zemin > 0.5) {
-        vec3 rr = reflect(rd, normalize(n + vec3(fbm(uv * 5.0) - 0.5, 0.0, fbm(uv * 5.0 + 9.0) - 0.5) * 0.035)); float fr = 0.05 + 0.55 * pow(1.0 - max(dot(-rd, n), 0.0), 4.0), pu = 0.55 + 0.7 * leke;
-        if (rr.x < 0.0) { vec3 q = p + rr * ((-OX - p.x) / rr.x); if (q.z > OA && q.y < OT) c += gunR * pencere(q.zy, 0.05) * fr * 0.55 * pu; }
-        vec3 k = kure - p; float sk = max(dot(k, rr), 0.0), kd = length(k - rr * sk) / uR; c += kr * (smoothstep(1.35, 0.55, kd) * 0.55 + exp(-kd * 1.3) * 0.35) * fr * uGuc * pu * 1.4;
-      }
-      // havada görünen ışık demetleri
-      float jit = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))) + uT), hv = 0.0, bas = max(0.0, 1.6), uz = max(0.0, t - bas) / 14.0;
-      for (int i = 0; i < 14; i++) { vec3 q = ro + rd * (bas + (float(i) + jit) * uz); hv += gunes(q) * exp(-(q.x + OX) * 0.42); }
-      c += gunR * hv * uz * 0.044;
-      // dur / başla dalgası ve vuruş halkaları odanın yüzeylerinden geçer
-      float dr = d3 * 0.60, cl = canli(dr); c *= mix(0.30, 1.0, cl);
-      vec3 dal = mix(vec3(0.75, 0.80, 0.88), kr, step(0.0, uSokYon)); c += dal * (sokHalka(dr) * 0.40 + vurHalka(dr) * 0.075) * (0.45 + alb);
-      vec2 sc = (vYon.xy / -vYon.z); c *= 1.0 - 0.38 * smoothstep(0.22, 0.62, length(sc * vec2(0.8, 1.0)));
-      c = 1.0 - exp(-c * 1.35); c = pow(c, vec3(0.86));
-      c += (h2(gl_FragCoord.xy + fract(uT) * 61.0) - 0.5) * 0.012;
+      float t = min(t3.x, min(t3.y, t3.z)); vec3 p = ro + rd * t, n;
+      int yuz = t == t3.x ? 0 : t == t3.z ? 2 : 1; n = yuz == 0 ? vec3(-sign(rd.x), 0, 0) : yuz == 2 ? vec3(0, 0, 1) : vec3(0, -sign(rd.y), 0);
+      float zemin = yuz == 1 && rd.y < 0.0 ? 1.0 : 0.0, tavan = yuz == 1 ? 1.0 - zemin : 0.0;
+      vec3 kure = vec3(uYer, 0.0), L = kure - p; float d3 = length(L), dr = d3 * 0.60, cl = canli(dr), vh = vurHalka(dr), sh = sokHalka(dr);
+      vec3 F = alan(p, kure, dr), q = p + F - vec3(0.0, uZemin, OA);
+      // ızgara
+      vec2 g = (yuz == 0 ? q.zy : yuz == 2 ? q.xy : q.xz) / HUCRE, e = abs(fract(g + 0.5) - 0.5), w = min(fwidth(g), vec2(0.6));
+      float kal = 0.037 + 0.014 * uVurus * uGen + 0.05 * sh; vec2 ln = 1.0 - smoothstep(vec2(kal) - w * 0.5, vec2(kal) + w * 0.9, e); float cizgi = max(ln.x, ln.y);
+      // köşe ve temas gölgeleri
+      float ao = 1.0; if (yuz != 0) ao *= 1.0 - 0.20 * exp(-(OX - abs(p.x)) * 3.2); if (yuz != 1) { ao *= 1.0 - 0.26 * exp(-(p.y - uZemin) * 3.4); ao *= 1.0 - 0.10 * exp(-(OT - p.y) * 3.0); } if (yuz != 2) ao *= 1.0 - 0.22 * exp(-(p.z - OA) * 2.8);
+      vec2 ay = (p.xz - vec2(uGovde.x, -0.06)) * vec2(1.0, 1.5); float golge = zemin * uGovde.z * (0.42 * exp(-dot(ay, ay) * 9.0) + 0.20 * exp(-dot(ay, ay) * 1.7));
+      // ışıklı tavandan gelen yumuşak ışık
+      float yuk = (p.y - uZemin) / (OT - uZemin), isik = yuz == 1 ? 0.93 : mix(0.74, 0.97, smoothstep(0.0, 1.0, yuk)); if (yuz == 0) isik *= p.x < 0.0 ? 0.95 : 0.90;
+      isik *= ao * (1.0 - golge) * (1.0 + 0.22 * clamp(dot(F, vec3(0.35, 0.6, 0.45)), -0.5, 0.5));
+      vec3 kr = mix(uRenk, vec3(1.0, 0.70, 0.18), clamp(uAltin * 1.2, 0.0, 1.0));
+      float nl = max(dot(n, L / d3), 0.0), boya = clamp(uGuc * nl * 0.62 / (0.50 + d3 * d3) + uAltin * 0.18, 0.0, 0.85);
+      // açık kip: beyaz oda, siyah çizgi — koyu kip: siyah oda, beyaz çizgi
+      vec3 duvar = mix(vec3(0.030, 0.030, 0.036), vec3(0.93, 0.905, 0.925), uAcik) * isik; duvar = mix(duvar, duvar * kr * 1.30 + kr * 0.04, boya) + (1.0 - uAcik) * kr * boya * 0.16;
+      vec3 cz = mix(vec3(0.86, 0.87, 0.92) * (0.35 + 0.65 * isik), vec3(0.030, 0.028, 0.034), uAcik);
+      float renkli = clamp(vh * 1.5 + sh * 1.6 + uAltin * 0.8, 0.0, 1.0); vec3 dal = mix(uAcik > 0.5 ? vec3(0.10, 0.11, 0.14) : vec3(0.75, 0.80, 0.88), kr * mix(1.2, 0.95, uAcik), step(0.0, uSokYon)); // vuruş halkası geçtiği çizgiyi boyar
+      cz = mix(cz, dal, renkli);
+      vec3 c = mix(duvar + dal * sh * (uAcik > 0.5 ? 0.0 : 0.10), cz, cizgi); c = mix(c, c * (kr * 0.55 + 0.45), clamp(sh * 1.1, 0.0, 0.8) * step(0.0, uSokYon) * uAcik);
+      // tavandaki ışık panelleri
+      if (tavan > 0.5) { vec2 b = vec2(OX * 0.68, 1.95), o = p.xz - vec2(0.0, -0.95); if (abs(o.x) < b.x && abs(o.y) < b.y) {
+        vec2 pn = vec2(b.x / 3.0, 0.65), f = abs(fract(o / pn) - 0.5) * pn, k = pn * 0.5 - f; float cv = smoothstep(0.012, 0.022, min(k.x, k.y)) * smoothstep(0.0, 0.03, min(b.x - abs(o.x), b.y - abs(o.y)));
+        float ic = 0.90 + 0.10 * smoothstep(0.0, 0.16, min(k.x, k.y)); vec3 pr = mix(vec3(1.0, 0.995, 0.98), kr, 0.10 + 0.25 * uVurus * uGen); c = mix(vec3(0.16), pr * ic * mix(0.30 + 0.5 * uVurus * uGen, 1.04, uAcik), cv); } }
+      // durunca ışıklar söner
+      c *= mix(mix(0.30, 0.17, uAcik), 1.0, cl);
+      vec2 sc = vYon.xy / -vYon.z; c *= 1.0 - 0.16 * smoothstep(0.25, 0.62, length(sc * vec2(0.7, 1.0)));
+      c += (h2(gl_FragCoord.xy + fract(uT) * 61.0) - 0.5) * 0.010;
       gl_FragColor = vec4(c, 1.0);
     }` }));
 fon.frustumCulled = false; fon.renderOrder = -10; scene.add(fon);
@@ -196,7 +188,7 @@ halkaGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(Arr
 const halkaDoku = noktaDokusu(2);
 const kureler = SARKI.map((p, i) => {
   const u = uYap(p), g = new THREE.Group(), m = new THREE.Mesh(kureGeo, kureMat(u)); g.add(m); scene.add(g);
-  const h = new THREE.Points(halkaGeo, new THREE.PointsMaterial({ map: halkaDoku, color: 0xffc85a, size: 0.05, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false })); h.rotation.set(0.42, 0, 0.2); g.add(h);
+  const h = new THREE.Points(halkaGeo, new THREE.PointsMaterial({ map: halkaDoku, color: 0xe8a317, size: 0.05, transparent: true, opacity: 0, depthWrite: false, toneMapped: false })); h.rotation.set(0.42, 0, 0.2); g.add(h);
   return { p, u, g, m, h, yuva: 0, x: 0, y: 0.12, z: 0, olc: 0, fav: 0, dus: -1e9 };
 });
 let uK = kureler[0].u;
@@ -236,11 +228,11 @@ const pGeo = new THREE.BufferGeometry();
 pGeo.setAttribute('position', new THREE.BufferAttribute(pos, 3).setUsage(THREE.DynamicDrawUsage));
 pGeo.setAttribute('renk', new THREE.BufferAttribute(renk, 3).setUsage(THREE.DynamicDrawUsage));
 pGeo.setAttribute('oz', new THREE.BufferAttribute(oz, 3).setUsage(THREE.DynamicDrawUsage));
-const uP = { uPx, uKure: { value: new THREE.Vector3() }, uIsik: { value: 0.5 }, uR: { value: 0.25 }, uTut: { value: 0 }, uPar: { value: 1 }, uSicak: { value: SARKI[0].sicak.clone() } };
+const uP = { uPx, uKure: { value: new THREE.Vector3() }, uIsik: { value: 0.5 }, uR: { value: 0.25 }, uTut: { value: 0 }, uPar: { value: 1 }, uAcik: uO.uAcik, uSicak: { value: SARKI[0].sicak.clone() } };
 const parcacik = new THREE.Points(pGeo, new THREE.ShaderMaterial({
-  uniforms: uP, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+  uniforms: uP, transparent: true, depthWrite: false,
   vertexShader: `
-    attribute vec3 oz, renk; uniform float uPx, uIsik, uR, uTut, uPar; uniform vec3 uKure, uSicak; varying vec3 vC;
+    attribute vec3 oz, renk; uniform float uPx, uIsik, uR, uTut, uPar, uAcik; uniform vec3 uKure, uSicak; varying vec4 vC;
     void main(){
       vec4 mv = modelViewMatrix * vec4(position, 1.0); gl_Position = projectionMatrix * mv;
       gl_PointSize = max(1.2, oz.x * uPx * 0.0175 / -mv.z);
@@ -248,9 +240,11 @@ const parcacik = new THREE.Points(pGeo, new THREE.ShaderMaterial({
       float y = exp(-max(0.0, d - 0.9) * 1.15) * uIsik;
       vec3 c = mix(renk * renk, renk * 0.6 + 0.42, clamp(oz.y * 0.7, 0.0, 0.6));
       c = mix(c, uSicak, clamp(y * 0.7, 0.0, 0.7));
-      vC = c * oz.y * uPar * (1.25 + y * 0.9 + oz.z * (0.35 + uTut * 0.9));
+float g = oz.y * uPar * (1.25 + y * 0.9);
+      float dy = max(renk.r, max(renk.g, renk.b)) - min(renk.r, min(renk.g, renk.b));                 // renksiz toz beyaz odada mürekkebe döner
+      vC = vec4(mix(c * 1.4, mix(vec3(0.05), renk * 0.85, smoothstep(0.12, 0.35, dy)), uAcik), clamp(g * 1.5, 0.0, 1.0));
     }`,
-  fragmentShader: `varying vec3 vC; void main(){ float r = length(gl_PointCoord - 0.5) * 2.0; float a = max(0.0, 1.0 - r); gl_FragColor = vec4(vC * a * a * 1.9, 1.0); }`,
+  fragmentShader: `varying vec4 vC; void main(){ float r = length(gl_PointCoord - 0.5) * 2.0; gl_FragColor = vec4(vC.rgb, vC.a * smoothstep(1.0, 0.35, r)); }`,
 }));
 parcacik.frustumCulled = false; parcacik.renderOrder = 3; scene.add(parcacik);
 
@@ -290,13 +284,13 @@ const lGeo = new THREE.InstancedBufferGeometry();
 { const v = [], ix = []; for (let k = 0; k < LK; k++) { v.push(k / (LK - 1), -1, 0, k / (LK - 1), 1, 0); if (k) { const a = k * 2 - 2; ix.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); } } lGeo.setAttribute('position', new THREE.Float32BufferAttribute(v, 3)); lGeo.setIndex(ix); }
 const laA = new THREE.InstancedBufferAttribute(lA, 4).setUsage(THREE.DynamicDrawUsage), laB = new THREE.InstancedBufferAttribute(lB, 4).setUsage(THREE.DynamicDrawUsage);
 lGeo.setAttribute('aA', laA); lGeo.setAttribute('aB', laB); lGeo.instanceCount = LN;
-const uL = { ...uD, uZemin: uO.uZemin, uAyna: { value: 0 }, uG: { value: gecDoku }, uKafa: { value: 0 }, uKes: { value: 0 }, uS: { value: .34 }, uT: { value: 0 }, uKivir: { value: 1 }, uRuzgar: { value: new THREE.Vector2() }, uKure: { value: new THREE.Vector3() }, uR: { value: .25 }, uIsik: { value: 0 }, uSicak: { value: SARKI[0].sicak.clone() }, uRenk: { value: 0 }, uAltin: { value: 0 }, uFav: { value: 0 }, uBas: { value: 0 }, uPik: { value: 1 / 720 }, uZ: { value: KEMIK.map(k => k[2]) } };
+const uL = { ...uD, uAcik: uO.uAcik, uZemin: uO.uZemin, uAyna: { value: 0 }, uG: { value: gecDoku }, uKafa: { value: 0 }, uKes: { value: 0 }, uS: { value: .34 }, uT: { value: 0 }, uKivir: { value: 1 }, uRuzgar: { value: new THREE.Vector2() }, uKure: { value: new THREE.Vector3() }, uR: { value: .25 }, uIsik: { value: 0 }, uSicak: { value: SARKI[0].sicak.clone() }, uRenk: { value: 0 }, uAltin: { value: 0 }, uFav: { value: 0 }, uBas: { value: 0 }, uPik: { value: 1 / 720 }, uZ: { value: KEMIK.map(k => k[2]) } };
 const lifRuzgar = new THREE.Vector2(); let lifRenk = 0;
 const lifler = new THREE.Mesh(lGeo, new THREE.ShaderMaterial({
   uniforms: uL, transparent: true, depthWrite: false, side: THREE.DoubleSide,
   vertexShader: `
     precision highp float; precision highp sampler2D;
-    ${SOK}    attribute vec4 aA, aB; uniform sampler2D uG; uniform int uKafa; uniform float uKes, uS, uT, uKivir, uR, uIsik, uRenk, uAltin, uFav, uBas, uPik, uAyna, uZemin, uZ[${KS}];
+    ${SOK}    attribute vec4 aA, aB; uniform sampler2D uG; uniform int uKafa; uniform float uKes, uS, uT, uKivir, uR, uIsik, uRenk, uAltin, uFav, uBas, uPik, uAyna, uZemin, uAcik, uZ[${KS}];
     uniform vec2 uRuzgar; uniform vec3 uKure, uSicak; varying vec4 vC; varying float vK;
     float h(float n){ return fract(sin(n * 91.345) * 47453.5453); }
     vec4 kemik(int b, float yas){ float r = min(yas * 60.0 + uKes, ${GH - 2}.0), i = floor(r); int k = int(i);
@@ -321,7 +315,7 @@ const lifler = new THREE.Mesh(lGeo, new THREE.ShaderMaterial({
       const float ds = 1.0 / ${LK - 1}.0; vec3 p = nokta(s), o = s < 0.99 ? nokta(s + ds) : 2.0 * p - nokta(s - ds);
       vec2 t = o.xy - p.xy; float tl = length(t); t = tl > 1e-6 ? t / tl : vec2(1.0, 0.0);
       float yumusak = step(0.70, h(sd + 12.0));                                    // bir kısmı netlik dışı, kalın ve soluk
-      float kal = mix(0.0020 + 0.0020 * h(sd + 2.0), 0.0090, yumusak) * (1.0 - 0.55 * s); kal = max(kal, uPik * 0.75);
+      float kal = mix(0.0020 + 0.0020 * h(sd + 2.0), 0.0090 + 0.0060 * uAcik, yumusak) * (1.0 - 0.55 * s); kal = max(kal, uPik * 0.75);
       vec3 P = p + vec3(vec2(-t.y, t.x) * position.y * kal, 0.0);
       float ay = P.y - uZemin; if (uAyna > 0.5) P.y = uZemin - max(ay, 0.0);
       gl_Position = projectionMatrix * modelViewMatrix * vec4(P, 1.0);
@@ -333,11 +327,16 @@ const lifler = new THREE.Mesh(lGeo, new THREE.ShaderMaterial({
       float dk = length(p.xy - uKure.xy), sh = sokHalka(dk), vh = vurHalka(dk);
       ton *= mix(0.33, 1.0, can); a *= mix(0.7, 1.0, can);
       float y = exp(-max(0.0, dk / uR - 1.0) * 1.5) * uIsik * can;    // küre yakınındaki lifleri kendi rengine boyar
-      float altin = step(h(sd + 21.0), 0.22 * uFav + uAltin);
+      float altin = step(h(sd + 21.0) + 0.002, 0.22 * uFav + uAltin);
       vec3 c = mix(vec3(0.96, 0.94, 0.92), uSicak * 1.1, clamp(y * 0.65 + uRenk * 0.85, 0.0, 0.9)); c = mix(c, vec3(1.0, 0.72, 0.24), altin * 0.9);
       c = mix(c, uSokYon > 0.0 ? uSicak * 1.25 : vec3(0.85, 0.90, 1.0), clamp(sh * 0.9 + vh * 0.6, 0.0, 0.95)); a = min(1.0, a * (1.0 + sh * 1.2));
       if (uAyna > 0.5) a *= 0.42 * exp(-max(ay, 0.0) * 2.2) * step(0.0, ay);
-      vC = vec4(min(c * (sh * 0.9 + vh * 0.35 + ton * (1.0 + uBas * 0.3) + y * 0.22 + altin * 0.22 + uRenk * 0.28), vec3(1.0)), a);
+      vec4 koyuR = vec4(min(c * (sh * 0.9 + vh * 0.35 + ton * (1.0 + uBas * 0.3) + y * 0.22 + altin * 0.22 + uRenk * 0.28), vec3(1.0)), a);
+      float sat = clamp(max(max(sh, vh * 0.6), max(uRenk * 0.8, altin * 0.95)) + y * 0.40, 0.0, 1.0);
+      vec3 murek = mix(mix(vec3(0.40, 0.39, 0.42), vec3(0.015, 0.015, 0.025), clamp(ton * 1.25, 0.0, 1.0)), vec3(0.085, 0.082, 0.095), yumusak * 0.85), rk = altin > 0.5 ? vec3(0.86, 0.52, 0.02) : uSicak * vec3(0.92, 0.80, 0.88);
+      if (uSokYon < 0.0 && sh > 0.05) rk = vec3(0.05);
+      vec4 acikR = vec4(mix(murek, rk * (0.55 + 0.45 * ton), sat), min(1.0, a * mix(1.35, 4.2, yumusak))); if (uAyna > 0.5) acikR.a *= 0.45;
+      vC = mix(koyuR, acikR, uAcik);
     }`,
   fragmentShader: `varying vec4 vC; varying float vK; void main(){ gl_FragColor = vec4(vC.rgb, vC.a * (1.0 - vK * vK)); }`,
 }));
@@ -426,6 +425,7 @@ function sesKur() {
   sb.resume(); return muzik.play().catch(() => {});
 }
 let gecisT = -1e9, yokluk = 0;
+let ortaSes = 0, tempo = 0, genlik = 0, genV = 0, akisFaz = 0, vurus = 0, denemeRitim = null, acikHedef = 1;
 let durdu = false, elleDurdu = false, can = 1, plak = 1, sokT = -1e9, sokTur = '', parla = 0, vurT = -1e9, vurBas = 0;
 muzik.preservesPitch = muzik.mozPreservesPitch = muzik.webkitPreservesPitch = false; // yavaşlayınca ses de kalınlaşsın
 function sarkiCal(i, t) { gecisT = t; if (sb) kazanc.gain.setTargetAtTime(0, sb.currentTime, 0.04); setTimeout(() => { if (aktif !== i) return; muzik.src = SES_YOLU(i); if (sb && !durdu) muzik.play().catch(() => {}); }, 160); }
@@ -439,6 +439,14 @@ function dalgaKonumu(t, dt) {
   can += ((durdu ? 0 : 1) - can) * (1 - Math.exp(-dt * (durdu ? 4 : 9))); parla *= Math.exp(-dt * 2.6);
   // çalarken her vuruşta küreden ince bir halka yayılır: "müzik akıyor"
   if (!durdu && !muzik.paused && bas - vurBas > 0.10 && t - vurT > 420) vurT = t; vurBas += (bas - vurBas) * Math.min(1, dt * 6);
+  if (vurT === t) tempo = Math.min(3, tempo + 1); tempo *= Math.exp(-dt * 0.55);
+  vurus += (bas - vurus) * Math.min(1, dt * (bas > vurus ? 26 : 6));
+  // genlik ses düzeyi ve müziğin o anki gücüyle artar; durunca yay gibi düzleşir
+  const hedefG = durdu ? 0 : (0.05 + Math.pow(sesG, 1.25) * (0.62 + 0.38 * ortaSes + 0.35 * vurus)) * (muzik.paused && !denemeRitim ? 0.35 : 1);
+  genV += ((hedefG - genlik) * 60 - genV * 11) * dt; genlik += genV * dt;
+  akisFaz += dt * (durdu ? 0 : 0.12 + sesG * (0.55 + 0.5 * tempo) + vurus * sesG * 3.4);
+  uO.uGen.value = Math.max(0, genlik) + parla * 0.5; uO.uFaz.value = akisFaz; uO.uVurus.value = vurus; uO.uOrta.value = ortaSes; uO.uCek.value = kis((kutup - 1) * 0.55, -0.8, 0.45) * can;
+  uO.uAcik.value += (acikHedef - uO.uAcik.value) * Math.min(1, dt * 5); if (Math.abs(acikHedef - uO.uAcik.value) < 0.01) uO.uAcik.value = acikHedef;
   const v = (t - vurT) / 950; uD.uVur.value.set(v < 1 ? R * 0.9 + v * 1.7 : 9, v < 1 ? (1 - v) * (0.35 + sesG * 0.65) : 0);
 }
 function sesGuncelle(v, dt, t) {
@@ -450,7 +458,8 @@ function sesGuncelle(v, dt, t) {
   if (durdu) { v *= kis((plak - 0.2) / 0.5, 0, 1); if (plak < 0.26 && !muzik.paused) muzik.pause(); }
   if (t - gecisT < 260) v = 0;
   let b = 0;
-  if (analiz && !muzik.paused) { analiz.getByteFrequencyData(fr); for (let i = 1; i < 6; i++) b += fr[i] / (5 * 255); b = kis((b - 0.45) * 1.9, 0, 1); }
+  if (analiz && !muzik.paused) { analiz.getByteFrequencyData(fr); for (let i = 1; i < 6; i++) b += fr[i] / (5 * 255); b = kis((b - 0.45) * 1.9, 0, 1); let m = 0; for (let i = 12; i < 48; i++) m += fr[i] / (36 * 255); ortaSes += (kis(m * 1.8, 0, 1) - ortaSes) * Math.min(1, dt * 12); } else ortaSes *= Math.exp(-dt * 4);
+  if (denemeRitim) [b, ortaSes] = denemeRitim(t);
   bas += (b - bas) * Math.min(1, dt * (b > bas ? 22 : 7));
   if (sb) { kazanc.gain.setTargetAtTime(Math.pow(v, 1.7), sb.currentTime, 0.05); suzgec.frequency.setTargetAtTime(260 * Math.pow(70, Math.min(1, v * 1.35)), sb.currentTime, 0.06); } // sıkışınca boğuklaşır
 }
@@ -518,11 +527,11 @@ function kureGuncelle(t, dt) {
     else { H.position.y = 0; H.visible = k.fav > 0.02; H.scale.setScalar((2.4 - 1.4 * k.fav) * (1 + Math.max(0, kutup - 1) * (a ? 0.75 : 0))); H.material.opacity = k.fav; }
   });
   const kk = kureler[aktif];
-  hale.position.set(kk.x, kk.y, -0.3); hale.scale.setScalar(R * (5 + sesG * 4 + bas * 2 + kalk * 4)); hale.material.opacity = (0.06 + sesG * 0.2 + bas * 0.18 * (0.3 + sesG) + kalk * 0.3) * kk.olc * (0.06 + 0.94 * can) + parla * 0.7; hale.material.color.setRGB(kk.p.sicak.x, kk.p.sicak.y * 0.65, kk.p.sicak.z * 0.8);
+  hale.position.set(kk.x, kk.y, -0.3); hale.scale.setScalar(R * (5 + sesG * 4 + bas * 2 + kalk * 4)); hale.material.opacity = (0.06 + sesG * 0.2 + bas * 0.18 * (0.3 + sesG) + kalk * 0.3) * kk.olc * (0.06 + 0.94 * can) + parla * 0.7; hale.material.opacity *= 1 - 0.8 * uO.uAcik.value; hale.material.color.setRGB(kk.p.sicak.x, kk.p.sicak.y * 0.65, kk.p.sicak.z * 0.8);
   // ipucu: bir süre tutan olmazsa iki yandan küreye doğru süzülen ışıklar
   const bek = varMi && !tutus.tutuyor && t - Math.max(sonTutma, basT) > 6000 ? 1 : 0, u = (t % 2600) / 2600, ko = R * (2.5 - 1.35 * yumusat(0, 0.6, u)), op = bek * yumusat(0, 0.15, u) * (1 - yumusat(0.65, 1, u));
   ipucuSol.position.set(km.x - ko, km.y, 0.4); ipucuSag.position.set(km.x + ko, km.y, 0.4);
-  for (const s of [ipucuSol, ipucuSag]) { s.scale.setScalar(R * 0.75); s.material.opacity += (op - s.material.opacity) * Math.min(1, dt * 10); }
+  for (const s of [ipucuSol, ipucuSag]) { s.material.blending = THREE.NormalBlending; s.material.color.set(uO.uAcik.value > 0.5 ? 0x14141a : 0xcfe6ff); s.scale.setScalar(R * 0.75); s.material.opacity += (op - s.material.opacity) * Math.min(1, dt * 10); }
   uL.uKure.value.set(kk.x, kk.y, 0); uL.uR.value = R; uL.uIsik.value = (0.15 + sesG * 0.75 + parla) * kk.olc * can; uL.uSicak.value.lerp(kk.p.sicak, Math.min(1, dt * 6)); uL.uAltin.value = kalk * 1.1; uL.uFav.value = kk.fav; uL.uBas.value = bas;
   uO.uRenk.value.copy(uL.uSicak.value); uO.uGuc.value = (0.3 + sesG + bas + kalk) * can + parla * 5; uO.uYer.value.set(kk.x, kk.y); uO.uT.value = (t / 1000) % 10; uO.uR.value = R; uO.uAltin.value = kalk;
   // zemin, kişinin ayaklarının bastığı yere oturur
@@ -659,7 +668,7 @@ $('ornek').onclick = () => { ornek = true; ornekT0 = performance.now(); sesKur()
 $('kameralar').onchange = async (e) => { try { ornek = false; await kameraAc(e.target.value); kayit.yaz(e.target.value); } catch (x) { hata = 'kamera: ' + x.message; $('tani').classList.add('acik'); } };
 const tam = () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen();
 $('tamEkran').onclick = tam;
-addEventListener('keydown', (e) => { if (e.target.tagName === 'SELECT') return; if (e.key === 'f') tam(); if (e.key === 'd') $('tani').classList.toggle('acik'); });
+addEventListener('keydown', (e) => { if (e.target.tagName === 'SELECT') return; if (e.key === 'f') tam(); if (e.key === 'k') { acikHedef = 1 - acikHedef; document.body.classList.toggle('acik', acikHedef > 0.5); } if (e.key === 'd') $('tani').classList.toggle('acik'); });
 let fareZ = 0; addEventListener('pointermove', () => { document.body.classList.add('fare'); clearTimeout(fareZ); fareZ = setTimeout(() => document.body.classList.remove('fare'), 2200); });
 addEventListener('error', (e) => { hata = String(e.message).slice(0, 140); }); addEventListener('unhandledrejection', (e) => { hata = String(e.reason && e.reason.message || e.reason).slice(0, 140); });
 document.addEventListener('visibilitychange', () => { if (!document.hidden && sb) sb.resume(); });
@@ -715,4 +724,4 @@ renderer.setAnimationLoop(dongu);
 takipciYukle().then(() => { $('basla').disabled = false; $('basla').textContent = 'Kamerayı aç'; }).catch((e) => { console.error(e); $('basla').textContent = 'Takip yüklenemedi'; $('hata').textContent = 'Vücut takibi yüklenemedi. İnternet bağlantısını kontrol edip sayfayı yenile.'; hata = e.message; });
 if (new URLSearchParams(location.search).has('ornek')) { ornek = true; ornekT0 = performance.now(); girisiKapat(); }
 
-window.__kure = { get durdu() { return durdu; }, get can() { return can; }, tutus, hareket, favori, get aktif() { return aktif; }, get hareketlilik() { return hareketlilik; }, isle, adim, renderer, get kutup() { return kutup; }, get S() { return S; }, get hata() { return hata; }, get bedenVar() { return bedenVar; }, set ornekT0(v) { ornekT0 = v; }, basla, muzik, get hz() { return hz; }, get delege() { return delege; } };
+window.__kure = { get olcum() { return { genlik, vurus, orta: ortaSes, tempo, faz: akisFaz, bas }; }, set ritim(f) { denemeRitim = f; }, set acik(v) { acikHedef = v; uO.uAcik.value = v; }, get durdu() { return durdu; }, get can() { return can; }, tutus, hareket, favori, get aktif() { return aktif; }, get hareketlilik() { return hareketlilik; }, isle, adim, renderer, get kutup() { return kutup; }, get S() { return S; }, get hata() { return hata; }, get bedenVar() { return bedenVar; }, set ornekT0(v) { ornekT0 = v; }, basla, muzik, get hz() { return hz; }, get delege() { return delege; } };

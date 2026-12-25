@@ -44,7 +44,7 @@ Her jestte telefon kısa bir titreşim verir.
 
 ## Küre (tüm vücut)
 
-Bilgisayara bağlı bir kamera tüm bedeni görür, beden ışık liflerine dönüşür: her lif bedenin bir noktasının geçmişidir, dururken gövdeye sarılır, hareket edince geride uzar. Ortam loş bir beton odadır: soldaki yüksek pencerelerden ışık girer, küre duvarları ve zemini kendi rengiyle aydınlatır, beden zeminde yansır ve gölge düşürür. Zemin kişinin ayaklarına göre oturur. Ortadaki 3D küre iki elle tutulur: sıkıştırınca içe çöker ve ses kısılır, dışa çekince esner ve ses açılır. Kollar indirilince küre bırakılır, ses kaldığı yerde kalır.
+Bilgisayara bağlı bir kamera tüm bedeni görür, beden ince liflere dönüşür: her lif bedenin bir noktasının geçmişidir, dururken gövdeye sarılır, hareket edince geride uzar. Ortam, siyah ızgara çizgileriyle kaplı boş beyaz bir odadır. Çizgiler ses kısıkken dümdüzdür; ses ve ritim arttıkça bükülür, kabarır ve hızlanır, her vuruşta küreden yayılan halka geçtiği çizgileri şarkının rengine boyar. Ortadaki 3D küre iki elle tutulur: sıkıştırınca içe çöker ve ses kısılır, dışa çekince esner ve ses açılır. Kollar indirilince küre bırakılır, ses kaldığı yerde kalır.
 
 | Hareket | İşlev | Görünen karşılığı |
 |---|---|---|
@@ -58,7 +58,7 @@ Bilgisayara bağlı bir kamera tüm bedeni görür, beden ışık liflerine dön
 
 Müzik çalarken her vuruşta küreden ince bir ışık halkası yayılır.
 
-- Fujifilm bağlıysa kendiliğinden seçilir; fareyi oynatınca kamera seçimi ve tam ekran çıkar. Tuşlar: F tam ekran, D tanı.
+- Fujifilm bağlıysa kendiliğinden seçilir; fareyi oynatınca kamera seçimi ve tam ekran çıkar. Tuşlar: F tam ekran, K koyu/açık oda, D tanı.
 - `beden/?ornek=1` kamerasız örneği açar.
 - Motorlar `beden/tutus.js` ve `beden/hareket.js`, testleri `kaynak/testler/` içinde.
 
