@@ -18,9 +18,9 @@ const camera = new THREE.PerspectiveCamera(2 * Math.atan(GORUS / 2 / D) * 180 / 
 const uPx = { value: 1 };
 let kalite = 1.75, yavasT = 0;
 function boyutla() {
-  const dpr = Math.min(kalite, devicePixelRatio || 1);
+  const dpr = Math.min(kalite, devicePixelRatio || 1, Math.max(1, Math.sqrt(3.0e6 / (innerWidth * innerHeight)))); // en çok ~3 milyon piksel
   renderer.setPixelRatio(dpr); renderer.setSize(innerWidth, innerHeight, false);
-  camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); uPx.value = innerHeight * dpr; camera.updateMatrixWorld(); uO.uIP.value.copy(camera.projectionMatrixInverse); uO.uCW.value.copy(camera.matrixWorld);
+  camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); uPx.value = innerHeight * dpr; camera.updateMatrixWorld(); uO.uOX.value = Math.max(1.7, Math.min(4.2, camera.aspect * 1.772)); uO.uIP.value.copy(camera.projectionMatrixInverse); uO.uCW.value.copy(camera.matrixWorld);
 }
 addEventListener('resize', boyutla); setTimeout(boyutla);
 renderer.setPixelRatio(Math.min(1.75, devicePixelRatio || 1)); renderer.setSize(innerWidth, innerHeight, false); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix();
@@ -49,13 +49,15 @@ float canli(float d){ float g = smoothstep(-0.05, 0.05, (uSok.x - d) * uSokYon);
 // ---------------------------------------------------------------- ortam: yumuşak ışıklı koyu stüdyo fonu
 // Oda her karede ışın izleyerek çizilir (kutu): beton duvarlar, parlak zemin, solda üç yüksek pencere.
 const ODA = { x: 3.15, tavan: 1.92, arka: -3.3 };
-const uO = { ...uD, uRenk: { value: new THREE.Vector3(1, .56, .26) }, uGuc: { value: 0 }, uYer: { value: new THREE.Vector2() }, uR: { value: .25 }, uT: { value: 0 }, uZemin: { value: -0.98 }, uGovde: { value: new THREE.Vector3(0, .8, 0) }, uAltin: { value: 0 }, uIP: { value: new THREE.Matrix4() }, uCW: { value: new THREE.Matrix4() } };
+const uO = { ...uD, uOX: { value: ODA.x }, uRenk: { value: new THREE.Vector3(1, .56, .26) }, uGuc: { value: 0 }, uYer: { value: new THREE.Vector2() }, uR: { value: .25 }, uT: { value: 0 }, uZemin: { value: -0.98 }, uGovde: { value: new THREE.Vector3(0, .8, 0) }, uAltin: { value: 0 }, uIP: { value: new THREE.Matrix4() }, uCW: { value: new THREE.Matrix4() } };
 const fon = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({
   uniforms: uO, depthTest: false, depthWrite: false,
   vertexShader: `uniform mat4 uIP, uCW; varying vec3 vYon;
     void main(){ vec4 q = uIP * vec4(position.xy, 1.0, 1.0); vYon = mat3(uCW) * (q.xyz / q.w); gl_Position = vec4(position.xy, 1.0, 1.0); }`,
   fragmentShader: SOK + `uniform float uGuc, uT, uR, uZemin, uAltin; uniform vec3 uRenk, uGovde; uniform vec2 uYer; uniform mat4 uCW; varying vec3 vYon;
-    const float OX = ${ODA.x}, OT = ${ODA.tavan}, OA = ${ODA.arka};
+    uniform float uOX;
+    #define OX uOX
+    const float OT = ${ODA.tavan}, OA = ${ODA.arka};
     const vec3 GUN = normalize(vec3(0.80, -0.50, -0.20));                            // pencereden giren ışığın yönü
     float h2(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
     float gn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(h2(i), h2(i + vec2(1, 0)), f.x), mix(h2(i + vec2(0, 1)), h2(i + vec2(1, 1)), f.x), f.y); }
@@ -703,7 +705,7 @@ function adim(t, dt) {
 function dongu() {
   const t = performance.now(), dt = Math.min(0.05, (t - onceki) / 1000); fps += (1000 / Math.max(1, t - onceki) - fps) * 0.05; onceki = t; adim(t, dt);
   if (t - kareT0 > 1000) {
-    yavasT = fps < 40 && !document.hidden ? yavasT + 1 : 0; if (yavasT > 4 && kalite > 1) { kalite = Math.max(1, Math.min(kalite, devicePixelRatio || 1) - 0.25); yavasT = 0; boyutla(); } // zorlanırsa çözünürlüğü kıs
+    yavasT = fps < 40 && !document.hidden ? yavasT + 1 : 0; if (yavasT > 4 && kalite > 1) { kalite = Math.max(1, renderer.getPixelRatio() - 0.25); yavasT = 0; boyutla(); } // zorlanırsa çözünürlüğü kıs
     hz = kare * 1000 / (t - kareT0);
     if ($('tani').classList.contains('acik')) $('tani').textContent = `çizim    ${fps.toFixed(0)} kare/sn\ntakip    ${hz.toFixed(0)} kare/sn (${delege || 'yükleniyor'})\nkamera   ${akis ? akis.getVideoTracks()[0].label + ' ' + video.videoWidth + '×' + video.videoHeight : ornek ? 'örnek beden' : 'kapalı'}\nbeden    ${bedenVar ? 'var' : 'yok'}  (${elKare}/${kare})\nküre     ${tutus.tutuyor ? 'tutuluyor' : 'boşta'}\nses      %${Math.round(tutus.ses * 100)}\nmüzik    ${durdu ? 'durdu' : 'çalıyor'}\nşarkı    ${aktif + 1}${favori.has(aktif) ? ' (favori)' : ''}\nadım     ${hareket.cap === null ? '-' : ((hareket._x - hareket.cap) / S).toFixed(2)}  çömelme ${hareket.comel.toFixed(2)}${hata ? '\nHATA ' + hata : ''}`;
     kareT0 = t; kare = elKare = 0;
