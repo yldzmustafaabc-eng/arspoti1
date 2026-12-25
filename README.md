@@ -52,7 +52,11 @@ Bilgisayara bağlı bir kamera tüm bedeni görür, beden ışık liflerine dön
 | Yana adım | Sonraki / önceki şarkı | Lifler yana savrulup yeni şarkının rengine boyanır, yandaki küre ortaya gelir |
 | İki kolu yukarı kaldır | Favoriye ekler | Lifler altına dönüp yukarı savrulur, küre yükselir, çevresinde altın halka kalır |
 | Çömel | Favoriden çıkarır | Işık yere dökülür, halka düşer |
-| Kadrajdan çık | Müzik susar | Beden havaya dağılır |
+| Kolları göğüste çaprazla | Müzik durur | Işık küreye çekilir, küre sönüp taşa döner, lifler cansız sarkar; ses plak gibi yavaşlayarak susar |
+| Kolları yana aç | Müzik yeniden başlar | Küre parlayıp büyür, renkli ışık dalgası bütün mekâna yayılır |
+| Kadrajdan çık | Müzik durur, dönünce sürer | Beden havaya dağılır, dönünce küre yeniden tutuşur |
+
+Müzik çalarken her vuruşta küreden ince bir ışık halkası yayılır.
 
 - Fujifilm bağlıysa kendiliğinden seçilir; fareyi oynatınca kamera seçimi ve tam ekran çıkar. Tuşlar: F tam ekran, D tanı.
 - `beden/?ornek=1` kamerasız örneği açar.

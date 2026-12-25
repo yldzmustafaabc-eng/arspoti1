@@ -15,7 +15,7 @@
   body.oynuyor #giris { opacity: 0; pointer-events: none; }
   #giris h1 { font-size: clamp(40px, 6.4vw, 84px); max-width: 9ch; }
   #giris p { max-width: 46ch; margin: 14px 0 20px; color: #b9c4d8; font-size: 18px; }
-  #giris dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, max-content)); gap: 14px 34px; margin: 0 0 30px; }
+  #giris dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, max-content)); max-width: 860px; gap: 14px 34px; margin: 0 0 30px; }
   #giris dt { font-weight: 600; } #giris dd { margin: 0; color: #9fabc2; }
   .eylem { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
   .btn-ana { background: #ffb45e; color: #2a1202; }
@@ -41,6 +41,8 @@
     <div><dt>Yana bir adım at</dt><dd>Şarkı değişir</dd></div>
     <div><dt>İki kolunu yukarı kaldır</dt><dd>Favoriye eklenir</dd></div>
     <div><dt>Çömel</dt><dd>Favoriden çıkar</dd></div>
+    <div><dt>Kollarını göğsünde çaprazla</dt><dd>Müzik durur</dd></div>
+    <div><dt>Kollarını yana aç</dt><dd>Müzik yeniden başlar</dd></div>
   </dl>
   <div class="eylem">
     <button id="basla" class="btn btn-ana" disabled>Hazırlanıyor…</button>

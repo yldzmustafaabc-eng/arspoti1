@@ -41,7 +41,7 @@ export class Tutus {
       if (l.tamam && r.tamam && this._dv < 1.4 && t - this._sonBirak > a.beklemeMs) {
         if (this._aday === null) this._aday = t;
         else if (t - this._aday >= a.tutmaMs) {
-          this.tutuyor = true; this._aday = null; this._ref = { d, ses: this.ses, y: ortaY, t }; this._gecmis = [{ t, ses: this.ses, y: ortaY }]; this.olay = 'tuttu';
+          this.tutuyor = true; this._ilkSes = this.ses; this._aday = null; this._ref = { d, ses: this.ses, y: ortaY, t }; this._gecmis = [{ t, ses: this.ses, y: ortaY }]; this.olay = 'tuttu';
         }
       } else this._aday = null;
       return this;
@@ -62,6 +62,8 @@ export class Tutus {
     g.push({ t, ses: this.ses, y: ortaY }); while (g.length > 2 && t - g[0].t > 800) g.shift();
     return this;
   }
+  /** tutmayı sayma: ses tutmadan önceki hâline döner */
+  iptal(t) { if (!this.tutuyor) { this._aday = null; return; } this.ses = this._ilkSes; this.tutuyor = false; this._ref = null; this._gecmis = []; this._sonBirak = t; this.yakinlik = 0; }
   _birak(t) {
     let k = this._gecmis[0]; for (const x of this._gecmis) if (this._gecmis[this._gecmis.length - 1].t - x.t >= this.a.geriAlMs) k = x;
     if (k) this.ses = k.ses;
