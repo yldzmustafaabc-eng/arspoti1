@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
-<meta name="theme-color" content="#06150d">
+<meta name="theme-color" content="#05070d">
 <title>AR Spotify – Jest Testi</title>
 <link rel="stylesheet" href="../ortak.css">
 <style>
@@ -27,7 +27,7 @@
   #durum { position: fixed; right: 12px; bottom: calc(env(safe-area-inset-bottom) + 12px); z-index: 5; }
   #bildirim { position: fixed; left: 50%; top: 24%; transform: translate(-50%,-50%) scale(.85); opacity: 0; z-index: 6; display: flex; flex-direction: column; align-items: center; gap: 8px; pointer-events: none; transition: opacity .18s, transform .28s cubic-bezier(.2,1.5,.4,1); }
   #bildirim.goster { opacity: 1; transform: translate(-50%,-50%) scale(1); }
-  #bildirim .ikon { width: 76px; height: 76px; border-radius: 50%; display: grid; place-items: center; font-size: 38px; background: var(--isilti); box-shadow: 0 0 0 8px rgba(30,215,96,.18); }
+  #bildirim .ikon { width: 76px; height: 76px; border-radius: 50%; display: grid; place-items: center; font-size: 38px; background: var(--isilti); box-shadow: 0 0 0 8px rgba(127,212,255,.18); }
   #bildirim .ad { font: 700 19px/1.2 var(--baslik); padding: 7px 16px; border-radius: 999px; background: rgba(6,21,13,.84); }
   #bildirim .islev { font-size: 14px; color: var(--isilti); }
   #ses { position: fixed; right: 16px; top: 50%; transform: translateY(-50%); width: 12px; height: 38vh; border-radius: 999px; z-index: 5; opacity: 0; transition: opacity .3s; overflow: hidden; background: rgba(6,21,13,.84); }
@@ -74,18 +74,17 @@
 </div>
 <div id="debug"></div>
 <div id="liste"></div>
-<div id="durum"><span class="rozet yuzer" id="sistem">Kilitli</span></div>
+<div id="durum"><span class="rozet yuzer" id="sistem">Eşik kapalı</span></div>
 <div id="ses"><div id="sesDolu" style="height:50%"></div></div>
 <div id="sesYazi">%50</div>
 <div id="bildirim"><div class="ikon"></div><div class="ad"></div><div class="islev"></div></div>
-<div id="kalp">💚</div>
 
 <div id="panel">
   <h3>Ayarlar</h3>
   <label>Hassasiyet <input type="range" id="hassas" min="0.6" max="1.6" step="0.05" value="1"> <span id="hassasDeger">1.00</span></label>
   <div class="not">Jestler zor algılanıyorsa artır, istemeden tetikleniyorsa azalt.</div>
   <label><input type="checkbox" id="onKamera"> Ön kamerayı kullan (bilgisayarda test için)</label>
-  <label><input type="checkbox" id="kilitModu" checked> Kilit modu (önce anahtarla açılsın)</label>
+  <label><input type="checkbox" id="kilitModu" checked> Eşik modu (önce itilerek açılsın)</label>
   <div class="not">Açıkken anahtar jesti gelmeden diğer jestler çalışmaz.</div>
   <label><input type="checkbox" id="debugAc"> Ölçüm değerlerini göster</label>
   <button class="kapat btn btn-ana" id="panelKapat">Tamam</button>
@@ -96,13 +95,12 @@
     <h1 class="baslik">Jestleri dene</h1>
     <p>Telefonu bir elinle tut, diğer elini arka kameranın önüne getir. Algılanan her jest ekranda belirir ve alttaki listede yanar.</p>
     <ul class="jestler">
-      <li><svg><use href="../assets/jestler.svg#j-anahtar"/></svg><div><b>Yumruk yap, bileğini çevir</b><span>Önce bununla kilidi aç</span></div></li>
-      <li><svg><use href="../assets/jestler.svg#j-kaydir"/></svg><div><b>Açık eli sağa ya da sola kaydır</b><span>Şarkı seçer</span></div></li>
-      <li><svg><use href="../assets/jestler.svg#j-cal"/></svg><div><b>Başparmak yukarı</b><span>Çalar</span></div></li>
-      <li><svg><use href="../assets/jestler.svg#j-dur"/></svg><div><b>Avucunu kameraya göster</b><span>Durdurur</span></div></li>
-      <li><svg><use href="../assets/jestler.svg#j-sev"/></svg><div><b>Seni seviyorum işareti</b><span>Favorilere ekler</span></div></li>
-      <li><svg><use href="../assets/jestler.svg#j-begenme"/></svg><div><b>Başparmak aşağı</b><span>Favorilerden çıkarır</span></div></li>
-      <li><svg><use href="../assets/jestler.svg#j-ses"/></svg><div><b>İşaret parmağı, el yukarı ya da aşağı</b><span>Sesi ayarlar</span></div></li>
+      <li><svg><use href="../assets/jestler.svg#j-it"/></svg><div><b>İt</b><span>Açık eli kameraya doğru it. Önce bununla eşiği aç</span></div></li>
+      <li><svg><use href="../assets/jestler.svg#j-supur"/></svg><div><b>Süpür</b><span>Açık eli hızla yana savur</span></div></li>
+      <li><svg><use href="../assets/jestler.svg#j-yakala"/></svg><div><b>Yakala</b><span>Açık elden yumruğa geç</span></div></li>
+      <li><svg><use href="../assets/jestler.svg#j-kaldir"/></svg><div><b>Kaldır ya da indir</b><span>Yumruk kapalıyken eli yukarı ya da aşağı götür</span></div></li>
+      <li><svg><use href="../assets/jestler.svg#j-cek"/></svg><div><b>Kendine çek</b><span>Yumruğu kameraya doğru yaklaştır</span></div></li>
+      <li><svg><use href="../assets/jestler.svg#j-silkele"/></svg><div><b>Silkele</b><span>Açık eli birkaç kez sağa sola salla</span></div></li>
     </ul>
     <button id="basla" class="btn btn-ana">Kamerayı başlat</button>
     <div id="hata"></div>
@@ -129,9 +127,10 @@ const ayar = {
 };
 
 // ---- jest listesi arayüzü ----
-const SIRA = [['KEY_TURN'], ['SWIPE_RIGHT', 'SWIPE_LEFT'], ['PLAY'], ['PAUSE'], ['LIKE'], ['UNLIKE'], ['VOL_UP', 'VOL_DOWN']];
-const ADLAR = ['Kilidi aç', 'Şarkı seç', 'Çal', 'Durdur', 'Favorile', 'Favoriden çıkar', 'Ses'];
-const PIKTO = ['j-anahtar', 'j-kaydir', 'j-cal', 'j-dur', 'j-sev', 'j-begenme', 'j-ses'];
+const SIRA = [['PUSH'], ['SWIPE_RIGHT', 'SWIPE_LEFT'], ['GRAB'], ['VOL_UP', 'VOL_DOWN'], ['PULL'], ['WAVE']];
+const ADLAR = ['İt', 'Süpür', 'Yakala', 'Kaldır / indir', 'Kendine çek', 'Silkele'];
+const PIKTO = ['j-it', 'j-supur', 'j-yakala', 'j-kaldir', 'j-cek', 'j-silkele'];
+const PIKTO_ID = { PUSH: 'j-it', SWIPE_RIGHT: 'j-supur', SWIPE_LEFT: 'j-supur', GRAB: 'j-yakala', VOL_UP: 'j-kaldir', VOL_DOWN: 'j-kaldir', PULL: 'j-cek', WAVE: 'j-silkele' };
 const sayac = {}; const satirlar = {};
 SIRA.forEach((ids, i) => {
   const d = document.createElement('div'); d.className = 'satir';
@@ -142,7 +141,7 @@ SIRA.forEach((ids, i) => {
 });
 
 let sistemAcik = false, ses = 50, sesZaman = 0, bildirimZaman = 0;
-function sistemYaz() { const e = $('sistem'); e.textContent = sistemAcik ? 'Kilit açık' : 'Kilitli'; e.style.color = sistemAcik ? 'var(--isilti)' : 'var(--amber)'; }
+function sistemYaz() { const e = $('sistem'); e.textContent = sistemAcik ? 'Eşik açık' : 'Eşik kapalı'; e.style.color = sistemAcik ? 'var(--isilti)' : 'var(--amber)'; }
 
 // ---- ses / titreşim geri bildirimi ----
 let ac = null;
@@ -158,9 +157,8 @@ function titres(ms = 40) { try { navigator.vibrate && navigator.vibrate(ms); } c
 
 function jestGeldi(ev) {
   const kilitli = ayar.kilitModu && !sistemAcik;
-  if (kilitli && ev.id !== 'KEY_TURN') return; // kilitliyken yalnızca anahtar
-  if (ev.id === 'KEY_TURN') sistemAcik = true;
-  if (ev.id === 'PULL_CLOSE') sistemAcik = false;
+  if (kilitli && ev.id !== 'PUSH') return; // eşik kapalıyken yalnızca itme
+  if (ev.id === 'PUSH') sistemAcik = true;
   sistemYaz();
   sayac[ev.id]++;
   const ids = SIRA.find(a => a.includes(ev.id));
@@ -175,17 +173,12 @@ function jestGeldi(ev) {
     return;
   }
   const b = $('bildirim');
-  b.querySelector('.ikon').textContent = ev.ikon;
+  b.querySelector('.ikon').innerHTML = `<svg width="52" height="52" style="color:#05070d"><use href="../assets/jestler.svg#${PIKTO_ID[ev.id]}"/></svg>`;
   b.querySelector('.ad').textContent = ev.ad;
   b.querySelector('.islev').textContent = ev.islev;
   b.classList.add('goster'); bildirimZaman = performance.now();
-  bip(ev.id === 'PULL_CLOSE' ? 330 : 880); titres(ev.id === 'KEY_TURN' || ev.id === 'PULL_CLOSE' ? 120 : 40);
+  bip(880); titres(ev.id === 'PUSH' ? 120 : 40);
 
-  if (ev.id === 'LIKE') {
-    const k = $('kalp'); const p = ekranNoktasi(ev.x, ev.y);
-    k.style.left = p.x + 'px'; k.style.top = p.y + 'px';
-    k.classList.remove('pat'); void k.offsetWidth; k.classList.add('pat');
-  }
 }
 
 let engine = new GestureEngine({ onGesture: jestGeldi, mirrored: ayar.onKamera, cfg: { sens: ayar.hassas } });
@@ -259,7 +252,7 @@ function elCiz(lm, pose) {
   ctx.beginPath();
   for (const [a, b] of BAG) { ctx.moveTo(ekranX(lm[a].x), ekranY(lm[a].y)); ctx.lineTo(ekranX(lm[b].x), ekranY(lm[b].y)); }
   ctx.stroke();
-  ctx.fillStyle = pose === 'OTHER' ? '#ffb36b' : '#1ED760';
+  ctx.fillStyle = pose === 'OTHER' ? '#ffb36b' : '#7fd4ff';
   for (const p of lm) { ctx.beginPath(); ctx.arc(ekranX(p.x), ekranY(p.y), 4, 0, 7); ctx.fill(); }
 }
 
@@ -298,19 +291,12 @@ function dongu() {
       engine.update(f, now, W, H);
       $('poz').textContent = f ? POSE_TR[f.pose] : 'el yok';
       $('avuc').textContent = f ? (f.kaynak === 'model' ? '%' + Math.round(f.skor * 100) : 'kural') : '—';
-      const p = engine.progress;
-      if (f) {
-        if (p.key > 0.02) halka(p.key, '🔑', f.center);
-        else if (p.hold > 0.02) halka(p.hold, GESTURES[p.holdId].ikon, f.center);
-        else halka(0);
-      } else halka(0);
       if (ayar.debug && f) {
         $('debug').textContent =
           `el        ${f.gercekEl === 'Right' ? 'sağ' : 'sol'}\n` +
           `parmak    ${f.ratio.map(x => x.toFixed(2)).join(' ')}\n` +
           `poz       ${f.pose} (${f.kaynak}${f.kaynak === 'model' ? ' %' + Math.round(f.skor * 100) : ''})\n` +
-          `dönüş     ${f.roll.toFixed(0)}°\n` +
-          `boyut     ${f.size.toFixed(0)} px\n` +
+          `avuç      ${f.palmPx.toFixed(0)} px\n` +
           `çözünürlük ${W}×${H}`;
       }
       fpsSay++;

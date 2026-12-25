@@ -25,20 +25,17 @@ function run(name, seq, expect, { fps = 12, opts = {} } = {}) {
 let all = true;
 for (const fps of [8, 12, 25]) {
   const o = { fps };
-  all &= run('açık el hareketsiz 0.5 sn: bir şey olmaz', [{ pose: 'open', ms: 500 }], [], o);
-  all &= run('1 yumruk + 80° çevirme', [{ pose: 'fist', ms: 400 }, { pose: 'fist', rz: [0, 80 * D], ms: 700 }, { pose: 'fist', rz: 80 * D, ms: 200 }], ['KEY_TURN'], o);
-  all &= run('1 açık elle çevirme sayılmaz', [{ pose: 'open', rz: [0, 80 * D], ms: 700 }], [], o);
-  all &= run('2 sağa kaydırma + geri dönüş', [{ pose: 'open', cx: 0.3, ms: 250 }, { pose: 'open', cx: [0.3, 0.65], ms: 400 }, { pose: 'open', cx: [0.65, 0.3], ms: 400 }], ['SWIPE_RIGHT'], o);
-  all &= run('2 sola kaydırma', [{ pose: 'open', cx: 0.7, ms: 250 }, { pose: 'open', cx: [0.7, 0.35], ms: 450 }], ['SWIPE_LEFT'], o);
-  all &= run('3 👍 1 sn → çal (bir kez)', [{ pose: 'thumbup', ms: 1800 }], ['PLAY'], o);
-  all &= run('4 ✋ 1.1 sn hareketsiz → durdur', [{ pose: 'open', ms: 1100 }], ['PAUSE'], o);
-  all &= run('5 🤟 1 sn → favori', [{ pose: 'victory', kat: 'ILoveYou', ms: 1000 }], ['LIKE'], o);
-  all &= run('5 ✌️ artık favori değil', [{ pose: 'victory', ms: 1200 }], [], o);
-  all &= run('6 👎 1.2 sn → favoriden çıkar', [{ pose: 'thumbdown', ms: 1250 }], ['UNLIKE'], o);
-  all &= run('6 kısa 👎 sayılmaz', [{ pose: 'thumbdown', ms: 600 }, { pose: 'open', ms: 300, kat: 'None' }], [], o);
-  all &= run('7 ☝️ yukarı → ses +2', [{ pose: 'point', cy: 0.6, ms: 400 }, { pose: 'point', cy: [0.6, 0.44], ms: 800 }], ['VOL_UP', 'VOL_UP'], o);
-  all &= run('7 ☝️ aşağı → ses -1', [{ pose: 'point', cy: 0.45, ms: 400 }, { pose: 'point', cy: [0.45, 0.52], ms: 600 }], ['VOL_DOWN'], o);
-  all &= run('tek karelik model yanılması tutmayı bozmaz', [{ pose: 'victory', kat: 'ILoveYou', ms: 400 }, { pose: 'victory', kat: 'Open_Palm', ms: 90 }, { pose: 'victory', kat: 'ILoveYou', ms: 600 }], ['LIKE'], o);
-  all &= run('👍 tut, bırak, tekrar tut → iki kez çal', [{ pose: 'thumbup', ms: 1000 }, { pose: 'fist', kat: 'None', ms: 400 }, { pose: 'thumbup', ms: 1400 }], ['PLAY', 'PLAY'], o);
+  all &= run('açık el hareketsiz 1.5 sn: bir şey olmaz', [{ pose: 'open', ms: 1500 }], [], o);
+  all &= run('yumruk hareketsiz 1.5 sn: bir şey olmaz', [{ pose: 'fist', ms: 1500 }], [], o);
+  all &= run('1 it: açık el kameraya yaklaşır', [{ pose: 'open', k: 2.0, ms: 300 }, { pose: 'open', k: [2.0, 2.9], ms: 450 }, { pose: 'open', k: 2.9, ms: 300 }], ['PUSH'], o);
+  all &= run('1 yavaş yaklaşma itme sayılmaz', [{ pose: 'open', k: [2.0, 2.4], ms: 2500 }], [], o);
+  all &= run('2 sağa süpür', [{ pose: 'open', cx: 0.3, ms: 250 }, { pose: 'open', cx: [0.3, 0.65], ms: 400 }, { pose: 'open', cx: 0.65, ms: 400 }], ['SWIPE_RIGHT'], o);
+  all &= run('2 sola süpür', [{ pose: 'open', cx: 0.7, ms: 250 }, { pose: 'open', cx: [0.7, 0.35], ms: 450 }, { pose: 'open', cx: 0.35, ms: 300 }], ['SWIPE_LEFT'], o);
+  all &= run('3 yakala: açık → yumruk', [{ pose: 'open', ms: 500 }, { pose: 'fist', ms: 700 }], ['GRAB'], o);
+  all &= run('3 açık el görmeden yumruk yakalama değil', [{ pose: 'fist', ms: 900 }], [], o);
+  all &= run('4 yakala + kaldır → ses +2', [{ pose: 'open', ms: 400 }, { pose: 'fist', cy: 0.6, ms: 500 }, { pose: 'fist', cy: [0.6, 0.45], ms: 800 }], ['GRAB', 'VOL_UP', 'VOL_UP'], o);
+  all &= run('4 yakala + indir → ses -1', [{ pose: 'open', cy: 0.45, ms: 400 }, { pose: 'fist', cy: 0.45, ms: 500 }, { pose: 'fist', cy: [0.45, 0.53], ms: 600 }], ['GRAB', 'VOL_DOWN'], o);
+  all &= run('5 yakala + kendine çek', [{ pose: 'open', k: 2.0, ms: 400 }, { pose: 'fist', k: 2.0, ms: 500 }, { pose: 'fist', k: [2.0, 2.9], ms: 500 }, { pose: 'fist', k: 2.9, ms: 300 }], ['GRAB', 'PULL'], o);
+  all &= run('6 silkele', [{ pose: 'open', cx: 0.5, ms: 300 }, { pose: 'open', cx: [0.5, 0.58], ms: 200 }, { pose: 'open', cx: [0.58, 0.42], ms: 250 }, { pose: 'open', cx: [0.42, 0.58], ms: 250 }, { pose: 'open', cx: [0.58, 0.42], ms: 250 }, { pose: 'open', cx: 0.42, ms: 300 }], ['WAVE'], o);
 }
-console.log(all ? '\nTÜM TESTLER GEÇTİ' : '\nBAZI TESTLER BAŞARISIZ');
+console.log(all ? 'TÜM TESTLER GEÇTİ' : 'BAZI TESTLER BAŞARISIZ');

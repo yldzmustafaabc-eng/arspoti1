@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
-<meta name="theme-color" content="#06150d">
+<meta name="theme-color" content="#05070d">
 <title>AR Müzik Odası</title>
 <link rel="stylesheet" href="../ortak.css">
 <style>
@@ -63,6 +63,12 @@
   #rehber p { margin: 0 0 8px; color: var(--yosun); font-size: 14px; }
   #rehber .alt-bar { position: sticky; bottom: 0; background: var(--kaya); padding: 14px 0 calc(env(safe-area-inset-bottom) + 16px); }
   #rehber .btn { width: 100%; }
+  /* giriş: eşik ve nefes alan zar */
+  .esik { width: 128px; height: 240px; margin: 0 auto; border: 1.5px solid rgba(223,248,255,.85); border-bottom-width: 1.5px; position: relative; box-shadow: 0 0 24px rgba(127,212,255,.25), inset 0 0 30px rgba(127,212,255,.12); }
+  .esik .zar { position: absolute; inset: 0; background: repeating-linear-gradient(170deg, rgba(127,212,255,.0) 0 14px, rgba(160,220,255,.22) 15px 16px); animation: nefes 2.9s ease-in-out infinite; transform-origin: 50% 50%; }
+  @keyframes nefes { 0%, 100% { transform: scale(1); opacity: .55; } 50% { transform: scale(1.035); opacity: 1; } }
+  @media (prefers-reduced-motion: reduce) { .esik .zar { animation: none; } }
+  #cik { width: 44px; padding: 0; justify-content: center; }
 </style>
 <script type="importmap">
 { "imports": {
@@ -75,59 +81,24 @@
 <canvas id="sahne"></canvas>
 
 <div id="hud">
-  <canvas id="elKatman" style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none"></canvas>
-  <div id="ipucu" class="yuzer">Hazırlanıyor…</div>
-  <div id="elDurum" class="yuzer" data-durum="yok"><span id="elDurumYazi">El aranıyor</span></div>
-  <div id="halkaKutu">
-    <svg id="halka" viewBox="0 0 86 86"><circle cx="43" cy="43" r="36" fill="rgba(6,21,13,.84)" stroke="rgba(147,181,161,.25)" stroke-width="6"/><circle id="halkaDolu" cx="43" cy="43" r="36" fill="none" stroke="#1ED760" stroke-width="6" stroke-linecap="round" stroke-dasharray="226.2" stroke-dashoffset="226.2" transform="rotate(-90 43 43)"/><text id="halkaYazi" x="43" y="52" text-anchor="middle" font-size="26"></text></svg>
-    <div id="halkaAd" class="yuzer"></div>
-  </div>
-  <div id="bildirim"><div class="ikon"></div><div class="ad yuzer"></div></div>
   <button id="debugBtn" class="yuvarlak yuzer" aria-label="Ölçümleri göster">i</button>
   <div id="debugPanel" class="yuzer"><span id="debugYazi"></span><canvas id="debugKamera"></canvas></div>
-  <button id="rehberBtn" class="yuvarlak yuzer" aria-label="Jest rehberini aç">?</button>
-  <button id="cik" class="yuvarlak yuzer" aria-label="Deneyimden çık"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 3l10 10M13 3L3 13" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>Çık</button>
-  <section id="rehber" class="yuzer" aria-label="Jest rehberi">
-    <div class="tutamak"></div>
-    <h2>Jestler</h2>
-    <p>Tutma jestlerinde elini yaklaşık bir saniye sabit tut; telefon titreyince jest gerçekleşir.</p>
-    <ul class="jestler">
-      <li><svg><use href="../assets/jestler.svg#j-anahtar"/></svg><div><b>Yumruk yap, bileğini çevir</b><span>Sistemi açar</span></div></li>
-      <li><svg><use href="../assets/jestler.svg#j-kaydir"/></svg><div><b>Açık eli sağa ya da sola kaydır</b><span>Şarkı seçer</span></div></li>
-      <li><svg><use href="../assets/jestler.svg#j-cal"/></svg><div><b>Başparmak yukarı</b><span>Çalar</span></div></li>
-      <li><svg><use href="../assets/jestler.svg#j-dur"/></svg><div><b>Avucunu kameraya göster</b><span>Durdurur</span></div></li>
-      <li><svg><use href="../assets/jestler.svg#j-sev"/></svg><div><b>Seni seviyorum işareti</b><span>Favorilere ekler</span></div></li>
-      <li><svg><use href="../assets/jestler.svg#j-begenme"/></svg><div><b>Başparmak aşağı</b><span>Favorilerden çıkarır</span></div></li>
-      <li><svg><use href="../assets/jestler.svg#j-ses"/></svg><div><b>İşaret parmağı, el yukarı ya da aşağı</b><span>Sesi açar ya da kısar</span></div></li>
-    </ul>
-    <div class="alt-bar"><button class="btn btn-ana" id="rehberKapat">Anladım</button></div>
-  </section>
+  <button id="cik" class="yuvarlak yuzer" aria-label="Deneyimden çık"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 3l10 10M13 3L3 13" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
 </div>
 
 <div id="giris">
   <div class="ic">
     <div class="sahne" aria-hidden="true">
-      <svg class="kemer" viewBox="0 0 300 330">
-        <path class="ic" d="M40 330V140a110 110 0 0 1 220 0v190z"/>
-        <path class="sarkit" d="M70 92l8 42 9-46zM112 62l9 58 10-62zM160 58l8 46 10-48zM204 76l9 52 8-50zM236 110l5 28 6-26z"/>
-        <path class="cizgi" d="M40 330V140a110 110 0 0 1 220 0v190"/>
-        <circle class="damla" cx="78" cy="138" r="3"/><circle class="damla" cx="121" cy="124" r="3.5"/>
-        <circle class="damla" cx="168" cy="108" r="3"/><circle class="damla" cx="213" cy="132" r="3.5"/>
-      </svg>
+      <div class="esik-cizim"><div class="form"></div></div>
     </div>
-    <h1 class="baslik">Odaya girmeye hazır mısın?</h1>
-    <p class="alt">Önünde biraz boş alan olsun, telefonu bir elinle tut.</p>
-    <ol class="adimlar">
-      <li><div><b>Kamerayı başlat</b><span>Kamera iznini ver; oda ve el takibi yüklenir.</span></div></li>
-      <li><div><b>Yumruk yap, bileğini çevir</b><span>Anahtarı çevirir gibi. Önünde kapı belirir.</span></div></li>
-      <li><div><b>İçeri gir, ellerinle yönet</b><span>Jestleri görmek için sağ üstteki soru işaretine dokun.</span></div></li>
-    </ol>
+    <h1 class="baslik">Müziğe ellerinle dokun</h1>
+    <p class="alt">Önünde biraz boş alan olsun. Telefonu bir elinle tut, diğer elini kameraya göster. Ne yapacağını sana bir el gösterecek.</p>
     <div class="eylem">
-      <button id="kameraBaslat" class="btn btn-ana" disabled>Oda yükleniyor…</button>
+      <button id="kameraBaslat" class="btn btn-ana" disabled>Hazırlanıyor…</button>
       <button id="baslat" class="btn btn-ikinci" disabled>Gerçek AR kontrol ediliyor…</button>
     </div>
     <div id="hata"></div>
-    <div class="linkler"><a id="onizlemeLink" href="?onizleme=1">Bilgisayarda gez</a><a id="taniLink" href="tani.html">AR uyumluluk testi</a><a href="../">Ana sayfa</a></div>
+    <div class="linkler"><a id="onizlemeLink" href="?onizleme=1">Bilgisayarda gez</a><a href="../">Ana sayfa</a></div>
   </div>
 </div>
 

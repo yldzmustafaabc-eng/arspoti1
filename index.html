@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#06150d">
+<meta name="theme-color" content="#05070d">
 <title>AR Müzik Odası</title>
 <link rel="stylesheet" href="ortak.css">
 <style>
@@ -22,39 +22,24 @@
 </head>
 <body>
 <main>
-  <div class="sahne" aria-hidden="true">
-    <svg class="kemer" viewBox="0 0 300 330">
-      <path class="ic" d="M40 330V140a110 110 0 0 1 220 0v190z"/>
-      <path class="sarkit" d="M70 92l8 42 9-46zM112 62l9 58 10-62zM160 58l8 46 10-48zM204 76l9 52 8-50zM236 110l5 28 6-26z"/>
-      <path class="cizgi" d="M40 330V140a110 110 0 0 1 220 0v190"/>
-      <circle class="damla" cx="78" cy="138" r="3"/><circle class="damla" cx="121" cy="124" r="3.5"/>
-      <circle class="damla" cx="168" cy="108" r="3"/><circle class="damla" cx="213" cy="132" r="3.5"/>
-      <circle class="damla" cx="241" cy="142" r="2.5"/>
-      <path d="M40 330h220" stroke="var(--kenar)" stroke-width="2"/>
-    </svg>
-  </div>
-
+  <div class="sahne" aria-hidden="true"><div class="esik-cizim"><div class="form"></div></div></div>
   <h1 class="baslik">AR Müzik Odası</h1>
-  <p class="giris">Yumruğunla anahtarı çevir, önünde beliren kapıdan yeşil bir mağaraya gir ve müziği ellerinle yönet.</p>
-
+  <p class="giris">Önünde ışıktan bir eşik belirir. İterek aç, karanlık bir boşluğa gir. Orada her şarkı havada süzülen bir ışık formu; onlara ellerinle dokunursun. Ekran, yazı ya da düğme yok.</p>
   <div class="eylemler">
-    <a class="btn btn-ana" href="ar/">Odaya gir</a>
+    <a class="btn btn-ana" href="ar/">Eşiğe git</a>
     <a class="btn btn-ikinci" href="jest-test/">Jestleri dene</a>
   </div>
   <div class="kucuk"><a href="ar/?onizleme=1">Bilgisayarda gez</a><a href="ar/tani.html">AR uyumluluk testi</a></div>
-
-  <h2>Elinle neler yapabilirsin</h2>
-  <p class="not">Başparmak, avuç ve işaret jestlerinde elini yaklaşık bir saniye sabit tut; telefon titreyince jest gerçekleşmiş demektir.</p>
+  <h2>Hiç öğrenmeden</h2>
+  <p class="not">İşaret ezberlemek yok. Her jest gerçek dünyada zaten yaptığın bir hareket. Takılırsan önünde soluk bir el belirip ne yapacağını gösterir.</p>
   <ul class="jestler">
-    <li><svg><use href="assets/jestler.svg#j-anahtar"/></svg><div><b>Yumruk yap, bileğini çevir</b><span>Sistemi açar, kapı belirir</span></div></li>
-    <li><svg><use href="assets/jestler.svg#j-kaydir"/></svg><div><b>Açık eli sağa ya da sola kaydır</b><span>Sonraki ya da önceki şarkıyı seçer</span></div></li>
-    <li><svg><use href="assets/jestler.svg#j-cal"/></svg><div><b>Başparmak yukarı</b><span>Seçili şarkıyı çalar</span></div></li>
-    <li><svg><use href="assets/jestler.svg#j-dur"/></svg><div><b>Avucunu kameraya göster</b><span>Şarkıyı durdurur</span></div></li>
-    <li><svg><use href="assets/jestler.svg#j-sev"/></svg><div><b>Seni seviyorum işareti</b><span>Favorilere ekler, kalp çıkar</span></div></li>
-    <li><svg><use href="assets/jestler.svg#j-begenme"/></svg><div><b>Başparmak aşağı</b><span>Favorilerden çıkarır</span></div></li>
-    <li><svg><use href="assets/jestler.svg#j-ses"/></svg><div><b>İşaret parmağını kaldırıp elini yukarı ya da aşağı götür</b><span>Sesi açar ya da kısar</span></div></li>
+    <li><svg><use href="assets/jestler.svg#j-it"/></svg><div><b>İt</b><span>Açık elini öne doğru it: eşik açılır. İçerideyken çalan formu iter, müzik durur.</span></div></li>
+    <li><svg><use href="assets/jestler.svg#j-supur"/></svg><div><b>Süpür</b><span>Elini yana savur: formlar kayar, sıradaki öne gelir.</span></div></li>
+    <li><svg><use href="assets/jestler.svg#j-yakala"/></svg><div><b>Yakala</b><span>Açık elini bir forma uzat, yumruk yap: şarkı çalar, form müzikle nabız gibi atar.</span></div></li>
+    <li><svg><use href="assets/jestler.svg#j-kaldir"/></svg><div><b>Kaldır ya da indir</b><span>Yumruğun kapalıyken elini yukarı kaldır: ses açılır, form büyür. İndir: ses kısılır.</span></div></li>
+    <li><svg><use href="assets/jestler.svg#j-cek"/></svg><div><b>Kendine çek</b><span>Yumruğunu kendine doğru çek: form çiçek gibi açılır, etrafında hale kalır. Şarkı saklanır.</span></div></li>
+    <li><svg><use href="assets/jestler.svg#j-silkele"/></svg><div><b>Silkele</b><span>Açık elini birkaç kez sağa sola salla: hale dağılır, şarkı bırakılır.</span></div></li>
   </ul>
-
   <footer>Mekân tasarımı AR projesi. Müzikler bu proje için üretildi.</footer>
 </main>
 </body>

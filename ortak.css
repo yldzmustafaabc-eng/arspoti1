@@ -3,14 +3,14 @@
 @import url('https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=Figtree:wght@400;600&display=swap');
 
 :root {
-  --magara: #06150d;
-  --kaya: #0e2418;
-  --kaya-acik: #153222;
-  --kenar: #1f3f2c;
-  --yosun: #93b5a1;
-  --kirec: #eef6f0;
-  --isilti: #1ed760;
-  --isilti-koyu: #0b5a2a;
+  --magara: #05070d;
+  --kaya: #0c1220;
+  --kaya-acik: #141c2e;
+  --kenar: #26324c;
+  --yosun: #9aa9c4;
+  --kirec: #eef4fb;
+  --isilti: #7fd4ff;
+  --isilti-koyu: #1d4a6e;
   --amber: #f5b860;
   --hata: #ff8f8f;
   --baslik: 'Bricolage Grotesque', 'Figtree', system-ui, sans-serif;
@@ -58,3 +58,11 @@ a { color: var(--kirec); }
 
 .pikto { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .pikto .hareket { stroke: var(--isilti); }
+
+/* eşik çizimi (giriş sayfaları) */
+.esik-cizim { width: 120px; height: 228px; margin: 0 auto; border: 1.5px solid rgba(223,248,255,.85); position: relative; box-shadow: 0 0 28px rgba(127,212,255,.22), inset 0 0 34px rgba(127,212,255,.12); }
+.esik-cizim::before { content: ""; position: absolute; inset: 0; background: repeating-linear-gradient(170deg, transparent 0 14px, rgba(160,220,255,.22) 15px 16px); animation: esik-nefes 2.9s ease-in-out infinite; }
+.esik-cizim .form { position: absolute; left: 50%; top: 42%; width: 34px; height: 34px; margin: -17px; border-radius: 46% 54% 50% 50% / 52% 44% 56% 48%; background: radial-gradient(circle at 40% 35%, #cfefff, #3a6bff 60%, #1b2a6e); box-shadow: 0 0 22px rgba(80,140,255,.7); animation: esik-form 4s ease-in-out infinite; }
+@keyframes esik-nefes { 0%, 100% { transform: scale(1); opacity: .5; } 50% { transform: scale(1.035); opacity: 1; } }
+@keyframes esik-form { 0%, 100% { transform: translateY(0) scale(1); } 50% { transform: translateY(-6px) scale(1.06); } }
+@media (prefers-reduced-motion: reduce) { .esik-cizim::before, .esik-cizim .form { animation: none; } }
