@@ -44,7 +44,7 @@ Her jestte telefon kısa bir titreşim verir.
 
 ## Küre (tüm vücut)
 
-Bilgisayara bağlı bir kamera tüm bedeni görür, beden ışık liflerine dönüşür: her lif bedenin bir noktasının geçmişidir, dururken gövdeye sarılır, hareket edince geride uzar. Ortam yumuşak ışıklı koyu bir stüdyodur. Ortadaki 3D küre iki elle tutulur: sıkıştırınca içe çöker ve ses kısılır, dışa çekince esner ve ses açılır. Kollar indirilince küre bırakılır, ses kaldığı yerde kalır.
+Bilgisayara bağlı bir kamera tüm bedeni görür, beden ışık liflerine dönüşür: her lif bedenin bir noktasının geçmişidir, dururken gövdeye sarılır, hareket edince geride uzar. Ortam loş bir beton odadır: soldaki yüksek pencerelerden ışık girer, küre duvarları ve zemini kendi rengiyle aydınlatır, beden zeminde yansır ve gölge düşürür. Zemin kişinin ayaklarına göre oturur. Ortadaki 3D küre iki elle tutulur: sıkıştırınca içe çöker ve ses kısılır, dışa çekince esner ve ses açılır. Kollar indirilince küre bırakılır, ses kaldığı yerde kalır.
 
 | Hareket | İşlev | Görünen karşılığı |
 |---|---|---|
