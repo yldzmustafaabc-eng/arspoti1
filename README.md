@@ -44,13 +44,13 @@ Her jestte telefon kısa bir titreşim verir.
 
 ## Küre (tüm vücut)
 
-Bilgisayara bağlı bir kamera tüm bedeni görür, beden ışık parçacıklarına dönüşür. Ortadaki 3D küre iki elle tutulur: sıkıştırınca içe çöker ve ses kısılır, dışa çekince esner ve ses açılır. Kollar indirilince küre bırakılır, ses kaldığı yerde kalır.
+Bilgisayara bağlı bir kamera tüm bedeni görür, beden ışık liflerine dönüşür: her lif bedenin bir noktasının geçmişidir, dururken gövdeye sarılır, hareket edince geride uzar. Ortam yumuşak ışıklı koyu bir stüdyodur. Ortadaki 3D küre iki elle tutulur: sıkıştırınca içe çöker ve ses kısılır, dışa çekince esner ve ses açılır. Kollar indirilince küre bırakılır, ses kaldığı yerde kalır.
 
 | Hareket | İşlev | Görünen karşılığı |
 |---|---|---|
 | Küreyi sıkıştır / çek | Ses kısılır / açılır | Küre içe çöker / esner |
-| Yana adım | Sonraki / önceki şarkı | Eski rengin ışığı bedenden savrulur, yandaki küre ortaya gelir |
-| İki kolu yukarı kaldır | Favoriye ekler | Işık altın rengiyle yukarı fışkırır, küre yükselir, çevresinde altın halka kalır |
+| Yana adım | Sonraki / önceki şarkı | Lifler yana savrulup yeni şarkının rengine boyanır, yandaki küre ortaya gelir |
+| İki kolu yukarı kaldır | Favoriye ekler | Lifler altına dönüp yukarı savrulur, küre yükselir, çevresinde altın halka kalır |
 | Çömel | Favoriden çıkarır | Işık yere dökülür, halka düşer |
 | Kadrajdan çık | Müzik susar | Beden havaya dağılır |
 

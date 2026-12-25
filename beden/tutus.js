@@ -1,13 +1,13 @@
 // tutus.js — küreyi iki elle tutma, sıkıştırma ve çekme. Saf JS (node ile test edilir).
 // Birimler: dünya birimi; S = omuz genişliği. Bütün eşikler S ile ölçeklenir, uzaklıktan etkilenmez.
 export const AYAR = {
-  yaricap: 0.72,        // kürenin dinlenme yarıçapı (× S)
-  dikeyPay: 0.95,       // tutmak için el, küre merkezine dikeyde bu kadar yakın olmalı (× yarıçap)
-  yakinMin: 0.45, yakinMax: 1.75, // elin merkeze yatay uzaklığı (× yarıçap)
+  yaricap: 0.6,         // kürenin dinlenme yarıçapı (× S)
+  dikeyPay: 1.15,       // tutmak için el, küre merkezine dikeyde bu kadar yakın olmalı (× yarıçap)
+  yakinMin: 0.45, yakinMax: 2.0, // elin merkeze yatay uzaklığı (× yarıçap)
   tutmaMs: 220,         // eller bu kadar durunca küre tutulur
   sesKazanc: 0.6,       // eller 1 S açılınca/kapanınca sesin değişimi
   oluBolge: 0.05,       // titremeyi yutan küçük boşluk (× S)
-  birakDikey: 1.3,      // el merkezden bu kadar uzaklaşınca bırakılır (× yarıçap)
+  birakDikey: 1.55,      // el merkezden bu kadar uzaklaşınca bırakılır (× yarıçap)
   dusmeHizi: 0.9,       // eller bu hızla inerken ses donar (S / sn)
   dusmeBoyu: 0.4,       // eller bu kadar alçalınca ses donar (× S)
   geriAlMs: 450,        // bırakırken oluşan kaymayı geri al
