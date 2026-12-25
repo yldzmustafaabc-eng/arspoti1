@@ -425,8 +425,9 @@ function sesKur() {
   sb.resume(); return muzik.play().catch(() => {});
 }
 let gecisT = -1e9, yokluk = 0;
+let frOnce = new Uint8Array(256), akOrt = 0, vurusT = -1e9, zarf = 0;
 let ortaSes = 0, tempo = 0, genlik = 0, genV = 0, akisFaz = 0, vurus = 0, denemeRitim = null, acikHedef = 1;
-let durdu = false, elleDurdu = false, can = 1, plak = 1, sokT = -1e9, sokTur = '', parla = 0, vurT = -1e9, vurBas = 0;
+let durdu = false, elleDurdu = false, can = 1, plak = 1, sokT = -1e9, sokTur = '', parla = 0, vurT = -1e9;
 muzik.preservesPitch = muzik.mozPreservesPitch = muzik.webkitPreservesPitch = false; // yavaşlayınca ses de kalınlaşsın
 function sarkiCal(i, t) { gecisT = t; if (sb) kazanc.gain.setTargetAtTime(0, sb.currentTime, 0.04); setTimeout(() => { if (aktif !== i) return; muzik.src = SES_YOLU(i); if (sb && !durdu) muzik.play().catch(() => {}); }, 160); }
 function durdur(t) { if (durdu) return; durdu = true; sokT = t; sokTur = 'dur'; dalgaBaslat('dur', 0, t); lifRuzgar.set(0, -0.6); }
@@ -438,13 +439,12 @@ function dalgaKonumu(t, dt) {
   else if (sokTur === 'basla') { uD.uSokYon.value = 1; k.set(u < 1 ? 2.9 * (1 - Math.pow(1 - u, 1.7)) : 9, u < 1 ? 1 - u * 0.55 : 0, 0, 1); }
   can += ((durdu ? 0 : 1) - can) * (1 - Math.exp(-dt * (durdu ? 4 : 9))); parla *= Math.exp(-dt * 2.6);
   // çalarken her vuruşta küreden ince bir halka yayılır: "müzik akıyor"
-  if (!durdu && !muzik.paused && bas - vurBas > 0.10 && t - vurT > 420) vurT = t; vurBas += (bas - vurBas) * Math.min(1, dt * 6);
-  if (vurT === t) tempo = Math.min(3, tempo + 1); tempo *= Math.exp(-dt * 0.55);
-  vurus += (bas - vurus) * Math.min(1, dt * (bas > vurus ? 26 : 6));
+  if (!durdu && t - vurusT < 60 && t - vurT > 380) vurT = t;
+  vurus = bas;
   // genlik ses düzeyi ve müziğin o anki gücüyle artar; durunca yay gibi düzleşir
-  const hedefG = durdu ? 0 : (0.05 + Math.pow(sesG, 1.25) * (0.62 + 0.38 * ortaSes + 0.35 * vurus)) * (muzik.paused && !denemeRitim ? 0.35 : 1);
+  const hedefG = durdu ? 0 : (0.05 + Math.pow(sesG, 1.25) * (0.50 + 0.25 * ortaSes + 0.60 * vurus)) * (muzik.paused && !denemeRitim ? 0.35 : 1);
   genV += ((hedefG - genlik) * 60 - genV * 11) * dt; genlik += genV * dt;
-  akisFaz += dt * (durdu ? 0 : 0.12 + sesG * (0.55 + 0.5 * tempo) + vurus * sesG * 3.4);
+  akisFaz += dt * (durdu ? 0 : 0.10 + sesG * (0.30 + 0.45 * tempo) + vurus * sesG * 3.6);
   uO.uGen.value = Math.max(0, genlik) + parla * 0.5; uO.uFaz.value = akisFaz; uO.uVurus.value = vurus; uO.uOrta.value = ortaSes; uO.uCek.value = kis((kutup - 1) * 0.55, -0.8, 0.45) * can;
   uO.uAcik.value += (acikHedef - uO.uAcik.value) * Math.min(1, dt * 5); if (Math.abs(acikHedef - uO.uAcik.value) < 0.01) uO.uAcik.value = acikHedef;
   const v = (t - vurT) / 950; uD.uVur.value.set(v < 1 ? R * 0.9 + v * 1.7 : 9, v < 1 ? (1 - v) * (0.35 + sesG * 0.65) : 0);
@@ -457,10 +457,16 @@ function sesGuncelle(v, dt, t) {
   if (muzik.playbackRate !== plak) muzik.playbackRate = plak;
   if (durdu) { v *= kis((plak - 0.2) / 0.5, 0, 1); if (plak < 0.26 && !muzik.paused) muzik.pause(); }
   if (t - gecisT < 260) v = 0;
-  let b = 0;
-  if (analiz && !muzik.paused) { analiz.getByteFrequencyData(fr); for (let i = 1; i < 6; i++) b += fr[i] / (5 * 255); b = kis((b - 0.45) * 1.9, 0, 1); let m = 0; for (let i = 12; i < 48; i++) m += fr[i] / (36 * 255); ortaSes += (kis(m * 1.8, 0, 1) - ortaSes) * Math.min(1, dt * 12); } else ortaSes *= Math.exp(-dt * 4);
-  if (denemeRitim) [b, ortaSes] = denemeRitim(t);
-  bas += (b - bas) * Math.min(1, dt * (b > bas ? 22 : 7));
+  // vuruş: tayftaki ani yükseliş (akı), kendi ortalamasını belirgin aşınca. Düzeye değil değişime baktığı için sürekli basta da çalışır.
+  let yeni = 0;
+  if (analiz && !muzik.paused) {
+    analiz.getByteFrequencyData(fr); let ak = 0, m = 0; for (let i = 1; i < 120; i++) { ak += Math.max(0, fr[i] - frOnce[i]); if (i >= 12 && i < 48) m += fr[i]; } frOnce.set(fr); ak /= 119;
+    ortaSes += (kis(m / (36 * 255) * 1.8, 0, 1) - ortaSes) * Math.min(1, dt * 12);
+    const g = ak / (akOrt + 1.2); if (g > 2 && ak > 2.2 && t - vurusT > 170) { vurusT = t; yeni = Math.min(1, 0.55 + 0.13 * (g - 2)); } akOrt += (ak - akOrt) * Math.min(1, dt * 1.2);
+  } else ortaSes *= Math.exp(-dt * 4);
+  if (denemeRitim) { const [b, o] = denemeRitim(t); ortaSes = o; if (b > 0.7 && t - vurusT > 400) { vurusT = t; yeni = 0.9; } }
+  if (yeni) { zarf = Math.max(zarf, yeni); tempo = Math.min(4, tempo + 1); }
+  zarf *= Math.exp(-dt * 4.6); tempo *= Math.exp(-dt * 1.2); bas += (zarf - bas) * Math.min(1, dt * (zarf > bas ? 34 : 14));
   if (sb) { kazanc.gain.setTargetAtTime(Math.pow(v, 1.7), sb.currentTime, 0.05); suzgec.frequency.setTargetAtTime(260 * Math.pow(70, Math.min(1, v * 1.35)), sb.currentTime, 0.06); } // sıkışınca boğuklaşır
 }
 
