@@ -35,7 +35,7 @@ export class Nesneler {
     }
     if (DURAN.has(n.ad)) return null;
     let en1 = 1e9, el = null; for (const e of [[15, 17, 19], [16, 18, 20]]) { if ((lm[e[0]].visibility ?? 1) < 0.4) continue; const x = this._x(e, lm), y = this._y(e, lm); for (let j = 0; j < this.h; j += 2) for (let i = 0; i < this.w; i += 2) if (n.m[j * this.w + i]) { const d = Math.hypot(((i + 0.5) / this.w - x) * en, (j + 0.5) / this.h - y); if (d < en1) { en1 = d; el = e; } } }
-    return en1 < 0.35 * sr ? el : null;
+    return en1 < (n.bag ? 0.8 : 0.4) * sr ? el : null; // tutulan nesne kolay kolay bırakılmış sayılmaz
   }
 }
 function ustuste(a, b) { const w = Math.min(a[2], b[2]) - Math.max(a[0], b[0]), h = Math.min(a[3], b[3]) - Math.max(a[1], b[1]); return w <= 0 || h <= 0 ? 0 : w * h / ((a[2] - a[0]) * (a[3] - a[1])); }

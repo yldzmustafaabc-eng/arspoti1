@@ -32,6 +32,7 @@ function tara(kare, [ox, oy, ow, oh], esik, kisi, bilinen, liste, enCok, uygun) 
   for (const q of bul.detect(kare).detections) {
     const c = q.categories[0], b = q.boundingBox, i = [b.originX / W, b.originY / H, (b.originX + b.width) / W, (b.originY + b.height) / H], n = { ad: c.categoryName, skor: c.score, k: [ox + i[0] * ow, oy + i[1] * oh, ox + i[2] * ow, oy + i[3] * oh] };
     if (sayi >= enCok || c.score < esik || DISARDA.has(n.ad) || !uygun(n, (i[2] - i[0]) * (i[3] - i[1])) || liste.some((z) => ortak(z.k, n.k) > 0.5)) continue;
+    if (oh < 1 && ((i[0] < 0.02 && ox > 0.01) || (i[1] < 0.02 && oy > 0.01) || (i[2] > 0.98 && ox + ow < 0.99) || (i[3] > 0.98 && oy + oh < 0.99))) continue; // yakın karede kesilen büyük nesneyi bütün oda taraması görür
     if (bilinen.some((z) => z.ad === n.ad && ortak(z.k, n.k) > 0.72)) { liste.push({ ...n, m: null }); continue; } // yerinden oynamamış nesnenin biçimi yeniden çıkarılmaz
     const [x0, y0, x1, y1] = n.k; let en = null, enPuan = 0;
     for (const [u, w] of [[0.5, 0.5], [0.5, 0.78], [0.5, 0.25], [0.25, 0.5], [0.75, 0.5]]) {

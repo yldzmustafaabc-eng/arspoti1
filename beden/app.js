@@ -816,7 +816,7 @@ function nesneIsciKur() {
 }
 function nesneBak(t) {
   if (!nHazir || nMesgul || !nesneAcik || t - nT < (nesneler.liste.some((n) => n.puan > 0) ? 100 : 450)) return;
-  nMesgul = true; nLm = bedenVar ? sonLm : null; const kisi = bedenVar ? sonM : null, tam = t - nTam > 2200; if (tam) nTam = t;
+  nMesgul = true; nLm = bedenVar ? sonLm : null; const kisi = bedenVar ? sonM : null, tam = t - nTam > 1500; if (tam) nTam = t;
   const eller = nLm ? [[15, 17, 19], [16, 18, 20]].filter((e) => (nLm[e[0]].visibility ?? 1) > 0.5 && nesneler._y(e, nLm) < 1).map((e) => ({ x: nesneler._x(e, nLm), y: nesneler._y(e, nLm), r: Math.max(0.10, SR / 2 * 1.15) })) : [];
   if (!tam && !eller.length) { nMesgul = false; nT = t; return; }
   createImageBitmap(video, { resizeWidth: 1120, resizeHeight: Math.round(1120 / en), resizeQuality: 'medium' }).then((b) => nIsci.postMessage({ tur: 'kare', kare: b, kisi, eller, tam, bilinen: nesneler.liste.filter((n) => !n.puan && n.say % 30 !== 29).map((n) => ({ ad: n.ad, k: n.k })) }, [b])).catch(() => { nMesgul = false; });
