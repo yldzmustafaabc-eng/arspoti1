@@ -1,7 +1,7 @@
 // Küre — kamera görüntüsündeki bedeni ışık parçacıklarına çevirir; ortadaki küre iki elle sıkıştırılıp çekilir.
 import * as THREE from 'three';
 import { Etkilesim, AYAR } from './etkilesim.js';
-import { Hareket, Carpi, Kalp } from './hareket.js';
+import { Hareket, Carpi, Kalp, Cerceve } from './hareket.js';
 import { Cizim, durum } from './cizim.js';
 import { Nesneler } from './nesneler.js';
 
@@ -114,7 +114,7 @@ const fon = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMateri
       // bedenin çevresi sakin kalsın: figürün arkasında çizgiler solar
       vec3 on = ro + rd * ((-0.1 - ro.z) / rd.z); vec2 bd = vec2(on.x - uGovde.x, max(0.0, abs(on.y - 0.5 * (uGovde.y + uZemin)) - 0.5 * (uGovde.y - uZemin))); cizgi *= 1.0 - 0.75 * uDolu * exp(-dot(bd, bd) * 2.6);
       cizgi *= mix(0.42, 0.85, clamp(uGen * 0.8 + vh + sh, 0.0, 1.0));                  // sessizken çizgiler soluk, ses açıldıkça belirgin
-      { vec2 e2 = gl_FragCoord.xy / uEkr; cizgi *= 1.0 - 0.88 * uEvde * smoothstep(0.36, 0.24, e2.x) * smoothstep(0.36, 0.46, e2.y) * smoothstep(0.99, 0.90, e2.y); }   // ana ekranda yazının arkası sakin
+      { vec2 e2 = gl_FragCoord.xy / uEkr; cizgi *= 1.0 - 0.88 * uEvde * max(smoothstep(0.38, 0.27, e2.x), smoothstep(0.62, 0.70, e2.x) * smoothstep(0.30, 0.20, e2.y)); }   // ana ekranda yazının arkası sakin
       // köşe ve temas gölgeleri
       float ao = 1.0; if (yuz != 0) ao *= 1.0 - 0.09 * exp(-(OX - abs(p.x)) * 3.2); if (yuz != 1) { ao *= 1.0 - 0.10 * exp(-(p.y - uZemin) * 3.0); ao *= 1.0 - 0.10 * exp(-(OT - p.y) * 3.0); } if (yuz != 2) ao *= 1.0 - 0.10 * exp(-(p.z - OA) * 2.4);
       vec2 ay = (p.xz - vec2(uGovde.x, -0.06)) * vec2(1.0, 1.5); float golge = zemin * uGovde.z * (0.42 * exp(-dot(ay, ay) * 9.0) + 0.20 * exp(-dot(ay, ay) * 1.7));
@@ -620,7 +620,7 @@ function sesGuncelle(v, dt, t) {
 }
 
 // ---------------------------------------------------------------- küre davranışı
-const tutus = new Etkilesim(0.5), hareket = new Hareket(), carpi = new Carpi(), kalp = new Kalp();
+const tutus = new Etkilesim(0.5), hareket = new Hareket(), carpi = new Carpi(), kalp = new Kalp(), cerceve = new Cerceve();
 const basG = [0, 0], basH = [0, 0];
 let vitrin = 0, vitrinT = performance.now(), vitrinElle = 0, vCan = 1; // ana ekranda küre hareketleri kendisi gösterir
 let evFav = 0; let jole = 0, joleV = 0, joleF = 0; const elIc = [false, false], elW = [0, 0], elOn = [{ x: 0, y: 0 }, { x: 0, y: 0 }];
@@ -649,11 +649,12 @@ function kureGuncelle(t, dt) {
   if (varMi) { const gx = (cizP[22] + cizP[24]) / 2, gy = (cizP[23] + cizP[25]) / 2 - 0.55 * S; const h = 1 - Math.exp(-dt * (tutus.tutuyor ? 0.6 : tutus.tekEl ? 1.0 : 3.6)); yuva.x += (gx - yuva.x) * h; yuva.y += (gy - yuva.y) * h; }
   else if (t - bedenT > 2500) { const g = !document.body.classList.contains('oynuyor'), a = camera.aspect; yuva.x += (0 - yuva.x) * dt * 2; yuva.y += ((g && a <= 1 ? 0.4 : 0.12) - yuva.y) * dt * 2; }
   const oynu = document.body.classList.contains('oynuyor');
+  if (varMi && oynu) cerceveBak(cizP, S, gor, t);
   if (varMi && oynu) { carpi.guncelle(cizP, S, gor, t); if (carpi.olay) { cik(t); return; } } else carpi.sifirla();
   if (!oynu && t - kisiT > 700) { kalp.sifirla(); if (evSen) { evSen = false; bedenT = -1e9; } }
   for (const a of [0, 1]) { const yk = (Math.min(cizP[55 + a * 2], cizP[63 + a * 2]) - ZEMIN) / S; if (varMi && basH[a] > 0.30 && yk < 0.22) { basG[a] = 1; basH[a] = 0; } else basH[a] = Math.max(basH[a] * Math.exp(-dt * 1.5), yk); basG[a] *= Math.exp(-dt * 4); }
   uO.uBasis.value.set(cizP[54], basG[0] * (0.4 + can * 0.6), cizP[56], basG[1] * (0.4 + can * 0.6)); kabartmaGuncelle(dt);
-  const elG = varMi ? { sol: el(15, 17, 19), sag: el(16, 18, 20) } : null, eller = elG && oynu && !carpi.aday ? elG : null;
+  const elG = varMi ? { sol: el(15, 17, 19), sag: el(16, 18, 20) } : null, eller = elG && oynu && !carpi.aday && !cerceve.aday ? elG : null; // çerçeve çizilirken küre tutulmuş sayılmaz
   if (eller) { if (nesneler.dolu(0)) eller.sol.g = 0; if (nesneler.dolu(1)) eller.sag.g = 0; } // nesne tutan el komut vermez
   tutus.guncelle(eller, yuva, S, t, { durdu, hiz: oynHiz, fav: favori.has(aktif) });
   if (tutus.olay) { sonTutma = t; if (tutus.olay === 'tuttu') { jole = Math.max(jole, 0.10); onaySesi('tuttu'); } else if (tutus.olay !== 'birakti') { hareketOlay(tutus.olay, t); sonTutma = t + 4000; } }
@@ -805,11 +806,15 @@ function parcacikGuncelle(t, dt) {
 const video = document.createElement('video'); video.playsInline = true; video.muted = true;
 const kucuk = document.createElement('canvas'), kx = kucuk.getContext('2d', { willReadFrequently: false });
 // ana ekranda gerçek kişi ayrıca izlenir; kollarını kaldırınca karakter ona dönüşür
-const kP = new Float32Array(66), kG = new Float32Array(33); let kisiT = -1e9, kisiUst = -1e9, evSen = false;
+const kP = new Float32Array(66), kG = new Float32Array(33); // tam ekran: görüntü çerçeveden taşıp ekranı kaplar. Tarayıcı izin verdiği anda gerçek tam ekrana da geçilir.
+function genislet(v, t) { document.body.classList.toggle('genis', v); if (v && !document.fullscreenElement) document.documentElement.requestFullscreen().catch(() => {}); if (t) onaySesi(v ? 'basla' : 'cik'); }
+function cerceveBak(P, s, g, t) { cerceve.guncelle(P, s, g, t); if (cerceve.olay) genislet(!document.body.classList.contains('genis'), t); }
+let kisiT = -1e9, kisiUst = -1e9, evSen = false;
 function kisiBak(lm, t) {
   const e = video.videoWidth / video.videoHeight || 16 / 9, q = t - kisiT > 600 ? 1 : 0.6; kisiT = t;
   for (let i = 0; i < 33; i++) { kP[i * 2] += ((0.5 - lm[i].x) * 2 * e - kP[i * 2]) * q; kP[i * 2 + 1] += ((0.5 - lm[i].y) * 2 - kP[i * 2 + 1]) * q; kG[i] = lm[i].visibility ?? 1; }
   const s = Math.max(0.06, Math.hypot(kP[22] - kP[24], kP[23] - kP[25]), Math.hypot((kP[22] + kP[24] - kP[46] - kP[48]) / 2, (kP[23] + kP[25] - kP[47] - kP[49]) / 2) * 0.68);
+  cerceveBak(kP, s, kG, t);
   if (!basliyor) { kalp.guncelle(kP, s, kG, t); if (kalp.olay) { basla(); return false; } }
   const yukari = Math.min(kP[31], kP[33]) > (kP[23] + kP[25]) / 2 && Math.min(kG[13], kG[14]) > 0.4; if (yukari) kisiUst = t;
   const once = evSen; evSen = t - kisiUst < 900; if (evSen !== once) { bedenT = -1e9; lifRuzgar.set(0, 1.0); } return evSen;
@@ -881,23 +886,24 @@ async function basla() {
   } catch (e) { kameraHatasi(e); }
   basliyor = false;
 }
-const AD = ['ses', 'ez', 'kaldir', 'kes', 'bastir', 'adim', 'carpi'], VITRIN = AD.length, satirlar = [...document.querySelectorAll('#serit [data-cizim]')], cizimler = satirlar.map((b) => new Cizim(b, b.dataset.cizim)), yonCizim = new Cizim($('yon'), 'kalp');
+const AD = ['ses', 'ez', 'kaldir', 'kes', 'bastir', 'adim', 'cerceve', 'carpi'], VITRIN = AD.length, satirlar = [...document.querySelectorAll('#serit [data-cizim]')], cizimler = satirlar.map((b) => new Cizim(b, b.dataset.cizim)), yonCizim = new Cizim($('yon'), 'kalp');
 const ANLAT = [
-  ['Sıkıştır ya da çek', 'Küreyi iki elinle tut. Sıkıştırınca ses kısılır, çekince açılır.', 'Ses'],
-  ['Ez, sonra aç', 'Tamamen ezersen müzik durur. Tutup açarsan kaldığı yerden sürer.', 'Dur, devam et'],
-  ['Başının üstüne kaldır', 'Şarkı favorin olur. Yeniden kaldırırsan favoriden çıkar.', 'Favori'],
-  ['Ortadan kes', 'Tek elini kürenin içinden hızla indir. Müzik iki kat hızlanır.', 'İki kat hız'],
-  ['Yavaşça bastır', 'Tek elinle kürenin üstünden bastır. Müzik yarı hıza düşer.', 'Yarı hız'],
-  ['Yana adım at', 'Ellerin boşken yana bir adım at. Yandaki şarkı gelir.', 'Başka şarkı'],
-  ['Kollarını çarpı yap', 'Göğsünün önünde bir saniye kadar tut. Ana ekrana dönersin.', 'Çıkış'],
+  ['Sıkıştır ya da çek', 'Ses kısılır ya da açılır.', 'Ses'],
+  ['Ez, sonra aç', 'Müzik durur, sonra sürer.', 'Dur, devam et'],
+  ['Başının üstüne kaldır', 'Favoriye eklenir. Yeniden kaldırınca çıkar.', 'Favori'],
+  ['Ortadan kes', 'Müzik iki kat hızlanır.', 'İki kat hız'],
+  ['Yavaşça bastır', 'Müzik yarı hıza düşer.', 'Yarı hız'],
+  ['Yana adım at', 'Yandaki şarkı gelir.', 'Başka şarkı'],
+  ['Havada çerçeve çiz', 'Görüntü bütün ekranı kaplar.', 'Tam ekran'],
+  ['Kollarını çarpı yap', 'Bekle, ana ekrana dönersin.', 'Çıkış'],
 ];
-const kartlar = ANLAT.map((a, i) => { const e = document.createElement('div'); e.className = 'kart cam'; const c = new Cizim(e, AD[i]), b = document.createElement('b'); b.textContent = a[2]; e.append(b); $('kartlar').append(e); return { e, c }; });
+const kartlar = ANLAT.map((a, i) => { const e = document.createElement('div'); e.className = 'kart cam'; const c = new Cizim(e, AD[i]); $('kartlar').append(e); return { e, c }; });
 const SAKIN = matchMedia('(prefers-reduced-motion: reduce)').matches; let yonBas = 0;
 const ON = 0.9, evSure = () => ON + cizimler[vitrin].sure + 0.9, evGT = (t) => (t - vitrinT) / 1000 - ON, evAg = (t) => { const v = (t - vitrinT) / 1000, s = evSure(); return yumusat(0.35, 0.95, v) * (1 - yumusat(s - 0.55, s, v)); };
 // ana ekran: seçili hareketin kartı ve küçük çizimi karakterle aynı anda oynar, yönlendirme kişinin durumuna göre değişir
 function evGuncelle(t) {
   if (!SAKIN) { const g = Math.max(0, evGT(t)); kartlar[vitrin].c.ciz(g); cizimler[vitrin].ciz(g); }
-  const gordu = t - kisiT < 700, d = kalp.dolma, yz = $('hata').textContent ? '' : !takipci ? 'Hazırlanıyor' : !akis ? 'Kameraya izin ver' : !gordu ? 'Kameranın karşısına geç' : d > 0.05 ? 'Böyle kal' : 'Başlamak için ellerini başının üstünde birleştir';
+  const gordu = t - kisiT < 700, d = kalp.dolma, yz = $('hata').textContent ? '' : !takipci ? 'Hazırlanıyor' : !akis ? 'Kameraya izin ver' : !gordu ? 'Kameranın karşısına geç' : d > 0.05 ? 'Böyle kal' : 'Başlamak için ellerini böyle birleştir';
   if ($('yonYazi').textContent !== yz) $('yonYazi').textContent = yz;
   if (d > 0) { yonCizim.ciz(1.6, 0.2 + 0.8 * d); yonBas = t; } else if (!SAKIN) yonCizim.ciz(((t - yonBas) / 1000) % (yonCizim.sure + 0.4));
 }
@@ -919,7 +925,7 @@ vitrinSec(0, performance.now(), false);
 function girisiKapat() { evSen = false; bedenT = -1e9; if (aktif !== 0) { aktif = 0; uK = kureler[0].u; } vCan = 1; carpi.sifirla(); document.body.classList.add('oynuyor'); basT = performance.now(); }
 $('ornek').onclick = () => { ornek = true; ornekT0 = performance.now(); sesKur(); girisiKapat(); };
 $('kameralar').onchange = async (e) => { try { ornek = false; await kameraAc(e.target.value); kayit.yaz(e.target.value); } catch (x) { hata = 'kamera: ' + x.message; $('tani').classList.add('acik'); } };
-const tam = () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen();
+const tam = () => { if (document.fullscreenElement) { document.exitFullscreen(); genislet(false); } else genislet(true); };
 $('tamEkran').onclick = tam;
 addEventListener('keydown', (e) => { if (e.target.tagName === 'SELECT') return; if (e.key === 'f') tam(); if (e.key === 'j') document.body.classList.toggle('serit'); if (e.key === 'Enter' && e.target === document.body && !document.body.classList.contains('oynuyor') && takipci) basla(); if (e.key === 'q' && document.body.classList.contains('oynuyor')) cik(performance.now()); if (e.key === 'n') { nesneAcik = !nesneAcik; nesneler.sifirla(); } if (e.key === 'l') uO.uTek.value = 1 - uO.uTek.value; if (e.key === 'k') { acikHedef = 1 - acikHedef; document.body.classList.toggle('acik', acikHedef > 0.5); } if (e.key === 'd') $('tani').classList.toggle('acik'); });
 let fareZ = 0; addEventListener('pointermove', () => { document.body.classList.add('fare'); clearTimeout(fareZ); fareZ = setTimeout(() => document.body.classList.remove('fare'), 2200); });
@@ -967,7 +973,7 @@ function ornekMaske(P) {
 // ---------------------------------------------------------------- döngü
 let onceki = performance.now(), fps = 0;
 // ana ekranda kamera, anlatılan harekete göre karakterin ilgili yerine yaklaşır: [yakınlık, bakış x, bakış y, yana kayma]
-const BAKIS = { ses: [1.5, 0, 0.10, -0.5], ez: [1.75, 0, 0.12, 0.35], kaldir: [0.92, 0, 0.08, 0.3], kes: [1.45, 0, 0.12, -0.6], bastir: [1.7, 0, 0.12, 0.55], adim: [1.18, 0, -0.16, 0], carpi: [1.8, 0, 0.18, -0.25], kalp: [1, 0, -0.11, 0] };
+const BAKIS = { ses: [1.5, 0, 0.10, -0.5], ez: [1.75, 0, 0.12, 0.35], kaldir: [0.92, 0, 0.08, 0.3], kes: [1.45, 0, 0.12, -0.6], bastir: [1.7, 0, 0.12, 0.55], adim: [1.18, 0, -0.16, 0], carpi: [1.8, 0, 0.18, -0.25], cerceve: [1.25, 0, 0.02, 0.4], kalp: [1, 0, -0.11, 0] };
 const bk = [1, 0, -0.11, 0], bkV = [0, 0, 0, 0]; let bkSon = '';
 function kameraEv(dt) {
   const h = document.body.classList.contains('oynuyor') || evSen ? BAKIS.kalp : BAKIS[AD[vitrin]], q = Math.min(dt, 0.033);
@@ -1017,4 +1023,4 @@ renderer.setAnimationLoop(dongu);
 takipciYukle().then(() => { if (!sorgu.has('deneme') && !sorgu.has('ornek')) return kameraHazirla().catch(kameraHatasi); }).catch((e) => { console.error(e); $('hata').textContent = 'Vücut takibi yüklenemedi. İnternet bağlantısını kontrol edip sayfayı yenile.'; hata = e.message; });
 if (new URLSearchParams(location.search).has('ornek')) { ornek = true; ornekT0 = performance.now(); girisiKapat(); }
 
-window.__kure = { basla, kisiBak, vitrinSec, evPoz, kalp, ornekPoz, ornekMaske, nesneler, carpi, cik, get sonLm() { return sonLm; },  get hiz() { return oynHiz; }, gec, olayDene: hareketOlay, get can2() { return can; }, set tek(v) { uO.uTek.value = v; }, get yer() { return { YK, YO, ayakVar }; }, set yakin(v) { ornekYakin = v; }, get olcum() { return { genlik, vurus, orta: ortaSes, tempo, faz: akisFaz, bas }; }, set ritim(f) { denemeRitim = f; }, set acik(v) { acikHedef = v; uO.uAcik.value = v; }, get durdu() { return durdu; }, get can() { return can; }, tutus, hareket, favori, get aktif() { return aktif; }, get hareketlilik() { return hareketlilik; }, isle, adim, renderer, get kutup() { return kutup; }, get S() { return S; }, get hata() { return hata; }, get bedenVar() { return bedenVar; }, set ornekT0(v) { ornekT0 = v; }, basla, muzik, get hz() { return hz; }, get delege() { return delege; } };
+window.__kure = { cerceve, genislet, basla, kisiBak, vitrinSec, evPoz, kalp, ornekPoz, ornekMaske, nesneler, carpi, cik, get sonLm() { return sonLm; },  get hiz() { return oynHiz; }, gec, olayDene: hareketOlay, get can2() { return can; }, set tek(v) { uO.uTek.value = v; }, get yer() { return { YK, YO, ayakVar }; }, set yakin(v) { ornekYakin = v; }, get olcum() { return { genlik, vurus, orta: ortaSes, tempo, faz: akisFaz, bas }; }, set ritim(f) { denemeRitim = f; }, set acik(v) { acikHedef = v; uO.uAcik.value = v; }, get durdu() { return durdu; }, get can() { return can; }, tutus, hareket, favori, get aktif() { return aktif; }, get hareketlilik() { return hareketlilik; }, isle, adim, renderer, get kutup() { return kutup; }, get S() { return S; }, get hata() { return hata; }, get bedenVar() { return bedenVar; }, set ornekT0(v) { ornekT0 = v; }, basla, muzik, get hz() { return hz; }, get delege() { return delege; } };

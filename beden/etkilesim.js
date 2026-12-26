@@ -20,7 +20,7 @@ export class Etkilesim {
     const a = this.a, R = a.yaricap * S, dt = Math.min(0.1, Math.max(0.001, (t - this._t) / 1000)); this._t = t; this.olay = null; this.tekEl = false; this.hazirEl[0] = this.hazirEl[1] = false; // hazirEl: el kürenin üstünde, kesmeye/bastırmaya hazır
     const gorunen = eller && eller.sol.g > a.gorunur && eller.sag.g > a.gorunur;
     let sol, sag; if (eller) { sol = eller.sol; sag = eller.sag; if (gorunen && sol.x > sag.x) [sol, sag] = [sag, sol]; }
-    if (this.tutuyor) { if (gorunen) { this._gor = t; this._tutarken(sol, sag, S, R, t, dt, d); } else if (this.mod === 'kaldir' && this._B > 0.5 && t - this._gor < 1300) { this.dolma = Math.min(1, this.dolma + dt * 1000 / a.dolMs); if (this.dolma >= 1) { this.olay = d.fav ? 'birak' : 'favori'; this.mod = 'bitti'; this.dolma = 0; this._tepe = this._B; } } // eller kadrajın üstüne çıktı: kaldırma sürüyor
+    if (this.tutuyor) { if (gorunen) { this._gor = t; this._tutarken(sol, sag, S, R, t, dt, d); } else if (this.mod === 'kaldir' && this._B > 0.5 && t - this._gor < 1300) { this.dolma = Math.min(1, this.dolma + dt * 1000 / a.dolMs); if (this.dolma >= 1) { this.olay = d.fav ? 'birak' : 'favori'; this.mod = 'bitti'; this.dolma = 0; this._tepe = this._B; this._favT = t; this._yeniden = true; } } // eller kadrajın üstüne çıktı: kaldırma sürüyor
       else if (t - this._gor > a.kayipMs) this._birak(t); return this; }
     this.dolma = Math.max(0, this.dolma - dt * 5); this.mod = null; this.yakinlik = 0;
     if (gorunen) this._tutmayaCalis(sol, sag, C, S, R, t, d); else { this._aday = null; this._bosla(t, true); }
@@ -36,7 +36,7 @@ export class Etkilesim {
     const kutuda = l.tamam && r.tamam;
     if (kutuda) { this._kutu ??= t; this._kutuSon = t; }
     else if (this._kutu != null) { // durmadan, tek harekette alıp kaldırma da sayılır
-      if (this._hazir && !d.durdu && this._kutuSon - this._kutu >= 80 && t - this._kutuSon < 450 && oy > C.y + 0.72 * S && aralik < 2.6 * S) { this._kutu = null; this.tutuyor = true; this.mod = 'kaldir'; this._aday = null; this._gor = t; this.dolma = 0; this._ref = { d: aralik, y: C.y, ses: this.ses }; this._g = []; this._tepe = 0; this._B = 0; this.bas = 0; this._tek = [{}, {}]; this.olay = 'tuttu'; return; }
+      if (this._hazir && !d.durdu && this._kutuSon - this._kutu >= 80 && t - this._kutuSon < 450 && oy > C.y + 0.72 * S && aralik < 2.6 * S && aralik > 0.85 * S) { this._kutu = null; this.tutuyor = true; this.mod = 'kaldir'; this._aday = null; this._gor = t; this.dolma = 0; this._ref = { d: aralik, y: C.y, ses: this.ses }; this._g = []; this._tepe = 0; this._B = 0; this.bas = 0; this._tek = [{}, {}]; this.olay = 'tuttu'; return; }
       if (t - this._kutuSon > 450) this._kutu = null;
     }
     this._bosla(t, !kutuda);
@@ -58,6 +58,8 @@ export class Etkilesim {
     }
     // yukarı kaldırma her zaman kazanır: eller kalkarken açılıp kapanabilir, ses eski yerine döner
     if ((this.mod === 'ses' || this.mod === 'birles') && !d.durdu && B > 0.5) { this.mod = 'kaldir'; this.dolma = 0; this.ses = ref.ses; }
+    // favoriden sonra küre elden çıkmadan indirilip yeniden kaldırılabilir
+    if (this._yeniden && this.mod === 'bitti') { if (B < 0.45 && B > -0.55) { this._yeniden = false; this.mod = null; ref.d = aralik; ref.ses = this.ses; } else if (B >= 0.45) return; }
     // bırakma: kollar aşağı bırakıldı
     if (B < -0.55 || (this.mod === 'bitti' && B < this._tepe - 0.5)) return this._birak(t);
 
@@ -66,9 +68,10 @@ export class Etkilesim {
       if (dol(aralik < a.ez * S, 'dur')) { this.ses = Math.max(0.4, ref.ses); bitir('dur'); }
     } else if (this.mod === 'birles') { this.dolTur = 'birles'; this.dolma = sinir(-A / a.birlesBoy, 0, 1); if (this.dolma >= 1) bitir('birles'); }
     else if (this.mod === 'ac') { this.dolTur = 'basla'; this.dolma = sinir(A / a.acBoy, 0, 1); if (this.dolma >= 1) bitir('basla'); }
-    else if (this.mod === 'kaldir') { if (dol(B > a.kaldirBoy, d.fav ? 'birak' : 'favori', 360)) bitir(d.fav ? 'birak' : 'favori'); else if (B < 0.12) { this.mod = null; this.dolma = 0; } }
+    else if (this.mod === 'kaldir') { if (dol(B > a.kaldirBoy && t - (this._favT ?? -1e9) > 900, d.fav ? 'birak' : 'favori', 360)) { bitir(d.fav ? 'birak' : 'favori'); this._favT = t; this._yeniden = true; } else if (B < 0.12) { this.mod = null; this.dolma = 0; } }
   }
   _birak(t) {
+    this._yeniden = false;
     if (this.mod === 'ses') { const s = this._g[this._g.length - 1].t; let k = this._g[0]; for (const x of this._g) if (s - x.t >= 350) k = x; this.ses = k.ses; } // eller inerken oluşan kaymayı geri al
     this.tutuyor = false; this.mod = null; this.dolma = 0; this._ref = null; this._hazir = false; this._bosBas = null; this._bos = t; this.yakinlik = 0; this.olay ??= 'birakti'; }
   _tekEller(e, C, S, R, t, dt, d) {

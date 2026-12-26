@@ -8,44 +8,48 @@
 <style>
   @font-face { font-family: Urbanist; src: url(yazi/urbanist-latin-wght-normal.woff2) format('woff2'); font-weight: 100 900; font-display: swap; unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122; }
   @font-face { font-family: Urbanist; src: url(yazi/urbanist-latin-ext-wght-normal.woff2) format('woff2'); font-weight: 100 900; font-display: swap; unicode-range: U+0100-0130, U+0132-0151, U+0154-02BA, U+1E00-1E9F; }
-  :root { --kagit: #f4f1f4; --murekkep: #17141c; --gri: #6f6976; --hata: #a3170b; }
+  /* tek yazı ölçeği (oran 1,5): 1 küçük, 2 metin, 3 başlık altı, 4 başlık. Hepsi ekranla birlikte büyür. */
+  @property --m { syntax: '<length>'; inherits: true; initial-value: 0px; }
+  :root { --kagit: #f4f1f4; --murekkep: #17141c; --gri: #57515e; --hata: #a3170b; --y1: max(12.5px, min(1vw, 1.78vh)); --y2: calc(var(--y1) * 1.5); --y3: calc(var(--y1) * 2.25); --y4: calc(var(--y1) * 4.5); --a: var(--y1); }
+  body { --m: calc(var(--y1) * 1.75); transition: --m 1s cubic-bezier(.6, 0, .1, 1); } body.genis { --m: 0px; }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-  html, body { margin: 0; height: 100%; overflow: hidden; background: #e9e5e9; color: var(--murekkep); font-family: Urbanist, system-ui, sans-serif; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #08070a; color: var(--murekkep); font-family: Urbanist, system-ui, sans-serif; }
   button, select { font: inherit; color: inherit; }
   :focus-visible { outline: 2px solid var(--murekkep); outline-offset: 3px; }
-  #sahne { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+  #sahne { position: fixed; inset: 0; width: 100%; height: 100%; display: block; clip-path: inset(var(--m) round calc(var(--m) * .9)); }
   body.oynuyor { cursor: none; } body.oynuyor.fare { cursor: default; }
 
   /* ana ekran: oda ve yürüyen karakter tam ekran; yazı solda, cam kartlar sağda, bütün hareketler alt köşede */
   svg { display: block; overflow: visible; }
   .cam { background: linear-gradient(150deg, rgba(255,255,255,.52), rgba(255,255,255,.16) 55%, rgba(255,255,255,.30)); -webkit-backdrop-filter: blur(16px) saturate(1.5); backdrop-filter: blur(16px) saturate(1.5); border: 1px solid rgba(255,255,255,.75); box-shadow: inset 0 1px 0 rgba(255,255,255,.9), 0 24px 60px -24px rgba(35,25,45,.35); }
-  #giris { position: fixed; inset: 0; --k: clamp(20px, 2.8vw, 52px); transition: opacity .7s, visibility 0s; }
+  /* üç sütun: solda anlatım, ortada karakter, sağda kart. Her sütunun kenarı yukarıdan aşağı aynı hizada. */
+  #giris { position: fixed; inset: 0; --k: calc(var(--m) + var(--a) * 2.5); --s: 27vw; font-size: var(--y1); line-height: 1.25; font-weight: 500; transition: opacity .7s, visibility 0s; }
   body.oynuyor #giris { opacity: 0; visibility: hidden; transition: opacity .7s, visibility 0s .7s; }
-  h1 { position: absolute; left: var(--k); top: var(--k); margin: 0; font-size: clamp(30px, 5vh, 52px); font-weight: 700; letter-spacing: -.04em; line-height: 1; }
-  #ust { position: absolute; right: var(--k); top: var(--k); display: flex; gap: 26px; align-items: center; font-size: clamp(14px, 2vh, 18px); font-weight: 600; }
-  #ust p { margin: 0; font-weight: 500; } body.etkin #ipucu { display: none; }
-  #ornek { min-height: 44px; padding: 0; border: 0; background: none; font-weight: 600; text-decoration: underline; text-underline-offset: 5px; text-decoration-thickness: 1.5px; cursor: pointer; }
-  #anlat { position: absolute; left: var(--k); top: 24vh; width: min(29vw, 480px); }
-  #ad { margin: 0; font-size: clamp(34px, 8.2vh, 84px); font-weight: 600; letter-spacing: -.04em; line-height: .98; text-wrap: balance; }
-  #ne { margin: clamp(12px, 2.4vh, 24px) 0 0; font-size: clamp(16px, 2.6vh, 26px); line-height: 1.35; font-weight: 500; max-width: 27ch; }
-  #kartlar { position: absolute; right: calc(var(--k) + 7vw); top: 17vh; width: min(20vw, 40vh); height: min(29vw, 52vh); perspective: 1100px; }
-  .kart { position: absolute; inset: 0; border-radius: 22px; padding: 9% 9% 8%; display: flex; flex-direction: column; justify-content: space-between; opacity: 0; transform: translateX(120%) translateZ(-420px) rotateY(-55deg); transition: transform .9s cubic-bezier(.3, .1, .1, 1), opacity .6s; --kontur: rgba(255,255,255,.95); }
-  .kart svg { width: 100%; flex: 1; min-height: 0; } .kart b { font-size: clamp(18px, 3.2vh, 32px); font-weight: 600; letter-spacing: -.02em; line-height: 1.1; transition: opacity .4s; }
+  h1 { position: absolute; left: var(--k); top: var(--k); margin: 0; font-size: var(--y3); font-weight: 700; letter-spacing: -.035em; line-height: 1; }
+  #ust { position: absolute; right: var(--k); top: var(--k); width: var(--s); height: var(--y3); display: flex; justify-content: space-between; align-items: center; }
+  #ust p { margin: 0; } body.etkin #ipucu { visibility: hidden; }
+  #ornek { min-height: 44px; padding: 0; border: 0; background: none; font-weight: 700; text-decoration: underline; text-underline-offset: .3em; text-decoration-thickness: 1.5px; cursor: pointer; }
+  #anlat { position: absolute; left: var(--k); top: calc(var(--k) + var(--y3) + var(--a) * 5); width: var(--s); }
+  #ad { margin: 0 0 0 -.04em; font-size: var(--y4); font-weight: 600; letter-spacing: -.04em; line-height: 1; text-wrap: balance; }
+  #ne { margin: var(--y2) 0 0; font-size: var(--y2); line-height: 1.4; font-weight: 500; max-width: 25ch; text-wrap: pretty; }
+  #kartlar { position: absolute; right: calc(var(--k) + var(--s) * .27); top: calc(var(--k) + var(--y3) + var(--a) * 3); bottom: calc(var(--k) + var(--a) * 12); width: calc(var(--s) * .73); perspective: 1100px; }
+  .kart { position: absolute; inset: 0; border-radius: calc(var(--a) * 1.4); padding: calc(var(--a) * 1.75); display: flex; flex-direction: column; justify-content: space-between; opacity: 0; transform: translateX(120%) translateZ(-420px) rotateY(-55deg); transition: transform .9s cubic-bezier(.3, .1, .1, 1), opacity .6s; --kontur: rgba(255,255,255,.95); }
+  .kart svg { width: 100%; flex: 1; min-height: 0; }
   .kart[data-yer="on"] { opacity: 1; transform: none; z-index: 3; }
-  .kart[data-yer="sonra"] { opacity: .85; transform: translateX(56%) translateZ(-190px) rotateY(-42deg); z-index: 2; } .kart[data-yer="sonra"] b { opacity: 0; }
+  .kart[data-yer="sonra"] { opacity: .85; transform: translateX(56%) translateZ(-190px) rotateY(-42deg); z-index: 2; }
   .kart[data-yer="gitti"] { opacity: 0; transform: translateX(-46%) translateZ(60px) rotateY(34deg); z-index: 4; }
-  #serit { position: absolute; left: var(--k); bottom: var(--k); margin: 0; padding: 10px 14px 11px; list-style: none; display: flex; gap: clamp(2px, .5vw, 10px); border-radius: 18px; --kontur: #fff; }
-  #serit button { width: clamp(50px, 4.7vw, 88px); padding: 0; border: 0; background: none; text-align: center; cursor: pointer; font-size: clamp(11.5px, min(1.65vh, .92vw), 16px); line-height: 1.15; font-weight: 600; color: #4e4856; }
-  #serit svg { height: clamp(38px, 6.6vh, 72px); margin: 0 auto 4px; opacity: .62; transition: opacity .3s; }
-  #serit [aria-pressed="true"] { color: var(--murekkep); font-weight: 700; } #serit [aria-pressed="true"] svg { opacity: 1; }
-  #yon { position: absolute; right: var(--k); bottom: var(--k); display: flex; align-items: center; gap: 16px; width: min(30vw, 430px); padding: 12px 24px 12px 14px; border-radius: 18px; background: var(--murekkep); color: var(--kagit); --kontur: #17141c; --beden: #f4f1f4; }
-  #yon svg { height: clamp(66px, 12vh, 118px); flex: none; } #yon p { margin: 0; font-size: clamp(17px, 2.7vh, 27px); line-height: 1.18; font-weight: 600; text-wrap: balance; }
-  #hata { position: absolute; right: var(--k); bottom: calc(var(--k) + 20vh); max-width: 40ch; } #hata:not(:empty) { background: var(--kagit); color: var(--hata); font-weight: 600; padding: 14px 18px; border-radius: 14px; }
+  #serit { position: absolute; left: var(--k); bottom: var(--k); width: var(--s); margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(4, max-content); justify-content: space-between; gap: calc(var(--a) * 1.5) var(--a); --kontur: #e8e4e8; }
+  #serit button { width: 100%; padding: 0; border: 0; background: none; text-align: left; cursor: pointer; font-size: var(--y1); line-height: 1.15; font-weight: 600; color: var(--gri); white-space: nowrap; }
+  #serit svg { height: calc(var(--a) * 3.2); margin: 0 0 calc(var(--a) * .4) calc(var(--a) * -.75); opacity: .5; transition: opacity .3s; }
+  #serit [aria-pressed="true"] { color: var(--murekkep); } #serit [aria-pressed="true"] svg { opacity: 1; }
+  #yon { position: absolute; right: var(--k); bottom: var(--k); width: var(--s); display: flex; align-items: flex-end; gap: var(--y2); --kontur: #e8e4e8; }
+  #yon svg { height: calc(var(--a) * 8); flex: none; margin-left: calc(var(--a) * -1); } #yon p { margin: 0; font-size: var(--y2); line-height: 1.3; font-weight: 700; text-wrap: balance; }
+  #hata { position: absolute; right: var(--k); bottom: calc(var(--k) + var(--a) * 10); width: var(--s); z-index: 9; } #hata:not(:empty) { background: var(--kagit); color: var(--hata); font-weight: 600; padding: var(--a) var(--y2); border-radius: var(--a); }
   body.oynuyor.serit #giris { opacity: 1; visibility: visible; } body.oynuyor.serit #giris > :not(#serit) { display: none; } /* J: hareketler oynarken de köşede */
-  @media (max-aspect-ratio: 1/1) { #anlat { top: 11vh; width: auto; right: var(--k); } #ad { font-size: 9vw; } #kartlar { top: auto; bottom: 30vh; right: 14vw; width: 30vw; height: 42vw; } #serit { right: var(--k); flex-wrap: wrap; justify-content: center; } #yon { width: auto; left: var(--k); bottom: calc(var(--k) + 21vh); } #ipucu { display: none; } }
+@media (max-aspect-ratio: 1/1) { :root { --y1: max(13px, 1.5vh); --y4: calc(var(--y1) * 3.375); } #giris { --s: calc(100vw - 2 * var(--k)); } #kartlar { left: calc(var(--k) + 30vw); right: auto; width: 34vw; top: auto; bottom: calc(var(--k) + var(--a) * 25); height: 44vw; } #yon { bottom: calc(var(--k) + var(--a) * 14.5); } #ipucu { display: none; } #ust { width: auto; } }
   @media (prefers-reduced-motion: reduce) { .kart, #giris { transition: none; } }
 
-  #cubuk { position: fixed; right: 16px; bottom: 16px; display: none; gap: 8px; align-items: center; opacity: 0; transition: opacity .3s; }
+  #cubuk { position: fixed; right: calc(var(--m) + 16px); bottom: calc(var(--m) + 16px); display: none; gap: 8px; align-items: center; opacity: 0; transition: opacity .3s; }
   body.oynuyor #cubuk { display: flex; } body.fare #cubuk, #cubuk:focus-within { opacity: 1; }
   #cubuk select, #cubuk button { font-size: 15px; font-weight: 600; color: var(--murekkep); background: var(--kagit); border: 0; border-radius: 4px; min-height: 44px; padding: 0 16px; cursor: pointer; max-width: 260px; }
   #tani { position: fixed; left: 16px; top: 16px; display: none; white-space: pre; color: #fff; font: 13px/1.5 ui-monospace, Consolas, monospace; background: rgba(10,13,20,.85); padding: 12px 14px; border-radius: 4px; }
@@ -59,16 +63,17 @@
 <canvas id="sahne"></canvas>
 <main id="giris">
   <h1>Küre</h1>
-  <div id="ust"><p id="ipucu">Tam ekran ve ses için F</p><button id="ornek">Örneği izle</button></div>
+  <div id="ust"><p id="ipucu">Ses için bir tuşa bas</p><button id="ornek">Örneği izle</button></div>
   <div id="anlat"><h2 id="ad"></h2><p id="ne"></p></div>
   <div id="kartlar" aria-hidden="true"></div>
-  <ul id="serit" class="cam">
+  <ul id="serit">
     <li><button data-cizim="ses" aria-pressed="false">Ses</button></li>
     <li><button data-cizim="ez" aria-pressed="false">Durdur</button></li>
     <li><button data-cizim="kaldir" aria-pressed="false">Favori</button></li>
     <li><button data-cizim="kes" aria-pressed="false">İki kat hız</button></li>
     <li><button data-cizim="bastir" aria-pressed="false">Yarı hız</button></li>
     <li><button data-cizim="adim" aria-pressed="false">Başka şarkı</button></li>
+    <li><button data-cizim="cerceve" aria-pressed="false">Tam ekran</button></li>
     <li><button data-cizim="carpi" aria-pressed="false">Çıkış</button></li>
   </ul>
   <div id="yon"><p id="yonYazi" aria-live="polite">Hazırlanıyor</p></div>

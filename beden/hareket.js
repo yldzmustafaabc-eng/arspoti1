@@ -54,3 +54,30 @@ export class Kalp {
     return this;
   }
 }
+// Cerceve — tam ekran: havada büyük bir dikdörtgen çizilir. İki elle (üstte birleşik başla, yanlara, aşağı, altta birleş) ya da tek elle.
+// Çizilen yolun kendi kutusunun kenarlarını izlemesine ve dört kenarı da kaplamasına bakılır.
+export const CERCEVE = { sure: 5600, enAz: 900, gen: [1.5, 5], yuk: [1.0, 4], kenar: 0.2, bekle: 2500 };
+export class Cerceve {
+  constructor(a = {}) { this.a = { ...CERCEVE, ...a }; this.sifirla(); }
+  sifirla() { this.aday = false; this.olay = false; this.iz = [[], []]; this._son = -1e9; this._bak = 0; }
+  guncelle(P, S, gor, t) {
+    const a = this.a; this.olay = false;
+    [[15, 17, 19], [16, 18, 20]].forEach((e, i) => { const L = this.iz[i]; if (gor[e[0]] > 0.3) { const x = (P[e[0] * 2] + P[e[1] * 2] + P[e[2] * 2]) / 3 / S, y = (P[e[0] * 2 + 1] + P[e[1] * 2 + 1] + P[e[2] * 2 + 1]) / 3 / S; L.push([t, x, y]); } while (L.length && t - L[0][0] > a.sure) L.shift(); });
+    if (t - this._bak < 60) return this; this._bak = t; this.aday = false; if (t - this._son < a.bekle) return this;
+    for (let sure = a.enAz; sure <= a.sure; sure += 200) {
+      for (const k of [[0, 1], [0], [1]]) { const s = this._olc(k, t - sure, k.length); if (s === 4) { this.olay = true; this._son = t; this.aday = false; this.iz = [[], []]; return this; } if (s === 3 && k.length === 2) this.aday = true; }
+    }
+    return this;
+  }
+  _olc(k, t0, el) { // 4: dikdörtgen tamam, 3: üst ve iki yan çizildi, 0: değil
+    const a = this.a, N = []; let yol = 0, x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
+    for (const i of k) { const L = this.iz[i]; let o = null, var_ = 0; for (const q of L) { if (q[0] < t0) continue; var_++; if (o) { const d = Math.hypot(q[1] - o[1], q[2] - o[2]), n = Math.min(40, Math.ceil(d / 0.08)); if (d < 0.09) continue; yol += d; for (let j = 1; j <= n; j++) N.push([o[1] + (q[1] - o[1]) * j / n, o[2] + (q[2] - o[2]) * j / n]); } o = q; } if (var_ < 5) return 0; }
+    for (const [x, y] of N) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
+    const W = x1 - x0, H = y1 - y0; if (W < a.gen[0] || W > a.gen[1] || H < a.yuk[0] || H > a.yuk[1]) return 0;
+    const cev = 2 * (W + H); if (yol > cev * 1.45) return 0;
+    const B = [0, 0, 0, 0].map(() => new Set()), e = a.kenar, bin = (u) => Math.max(0, Math.min(5, u * 6 | 0)); let icte = 0;
+    for (const [x, y] of N) { const u = (x - x0) / W, v = (y - y0) / H; let ok = false; if (v > 1 - e) { B[0].add(bin(u)); ok = true; } if (v < e) { B[1].add(bin(u)); ok = true; } if (u < e) { B[2].add(bin(v)); ok = true; } if (u > 1 - e) { B[3].add(bin(v)); ok = true; } if (!ok) icte++; }
+    if (icte / N.length > 0.1) return 0;
+    const ust = B[0].size >= 5, yan = B[2].size >= 5 && B[3].size >= 5, alt = B[1].size >= 5; if (ust && yan && alt && yol > cev * 0.8) return 4; return el === 2 && ust && yan ? 3 : 0;
+  }
+}

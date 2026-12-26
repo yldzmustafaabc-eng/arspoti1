@@ -58,13 +58,14 @@ Bilgisayara bağlı kamera kişiyi görür, beden ince liflerden bir figüre dö
 | İki yarıyı (ya da yassı küreyi) sıkıştır | Tek küre olur | Normal hız |
 | Yana adım (eller boşken) | Yandaki küre öne gelir | Şarkı değişir |
 | Kollarını göğsünde çarpı yapıp yaklaşık 1,3 sn tut | Küre geri çekilir, renk kollara tırmanır | Ana ekrana dönülür, kamera açık bekler |
+| Havada büyük bir çerçeve çiz (eller yukarıda birleşir, yanlara, aşağı, altta birleşir) | Görüntü çerçevesinden taşar | Ekranı kaplar; yeniden çizince küçülür |
 | Ana ekranda ellerini başının üstünde birleştirip yaklaşık 1 sn tut | Renk kollara tırmanır, panel açılır | Başlar |
 
 Karışmayı önleyen kurallar: tutunca ilk belirgin harekete kilitlenir, yeni komut için önce küre bırakılır, geri dönüşsüz komutlar küre dolarak gerçekleşir. El yaklaşınca küre ele doğru esner, üstünden geçince iz kalır.
 
 - Kadraja giren diz ve ayaklar kişinin gerçek hareketidir; yalnız görünmeyen kısım tamamlanır. Yere basan ayak şeritleri iter.
 - Arkada duran nesneler (sandalye, masa, bitki…) duvarda kabarır ve şeritleri büker. Ele alınan ya da üstüne oturulan nesne liften olup bedene katılır (`beden/nesne.js`, `beden/nesneler.js`). N tuşu nesneleri kapatır.
-- Ana ekran: lif karakter odada yürür ve sırası gelen hareketi kendisi yapar; kamera o hareketin yerine yaklaşır. Solda adı ve açıklaması, sağda gelip giden cam kartlar, sol alt köşede bütün hareketler durur. Düğme yoktur: kamera sayfa açılınca hazırlanır; ellerini kaldıran kişi karakterin yerini alır, balerin hareketi başlatır (yedek: Enter). J, hareket şeridini deneyim sırasında da gösterir. Yazı tipi Urbanist (SIL OFL, `beden/yazi/`). Q tuşu da çıkıştır.
+- Ana ekran: lif karakter odada yürür ve sırası gelen hareketi kendisi yapar; kamera o hareketin yerine yaklaşır. Solda adı ve açıklaması, sağda gelip giden cam kartlar, sol alt köşede bütün hareketler durur. Düğme yoktur: kamera sayfa açılınca hazırlanır; ellerini kaldıran kişi karakterin yerini alır, balerin hareketi başlatır (yedek: Enter). J, hareket şeridini deneyim sırasında da gösterir. Yazılar tek ölçekten gelir (`--y1`…`--y4`, oran 1,5). Yazı tipi Urbanist (SIL OFL, `beden/yazi/`). Q tuşu da çıkıştır.
 - Kameranın gördüğü eller bedenden ayrı renktedir; komut ilerledikçe renk koldan yukarı tırmanır. Anlaşılan her komutta oda kısa süre şarkının rengine boyanır ve komutun kendi sesi duyulur. Ekranda halka ve çember yoktur.
 - Hız şarkı değişince normale döner.
 - Oda boş ve beyazdır; şeritleri ses, vuruş ve hızla dalgalanır.
