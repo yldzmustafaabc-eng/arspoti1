@@ -61,7 +61,7 @@ Bilgisayara bağlı kamera kişiyi görür, beden ince liflerden bir figüre dö
 Karışmayı önleyen kurallar: tutunca ilk belirgin harekete kilitlenir, yeni komut için önce küre bırakılır, geri dönüşsüz komutlar küre dolarak gerçekleşir. El yaklaşınca küre ele doğru esner, üstünden geçince iz kalır.
 
 - Kameranın görmediği bacak ve kollar tamamlanır; bacaklar gövdeyi izleyip adım atar.
-- El görülünce çevresinde ince bir halka belirir; hazır olunca dolar. Anlaşılan her komutta odaya bir dalga yayılır ve komutun kendi kısa sesi duyulur.
+- Kameranın gördüğü eller bedenden ayrı renktedir; komut ilerledikçe renk koldan yukarı tırmanır. Anlaşılan her komutta oda kısa süre şarkının rengine boyanır ve komutun kendi sesi duyulur. Ekranda halka ve çember yoktur.
 - Hız şarkı değişince normale döner.
 - Oda boş ve beyazdır; şeritleri ses, vuruş ve hızla dalgalanır.
 - Fujifilm bağlıysa kendiliğinden seçilir. Tuşlar: F tam ekran, K koyu/açık oda, L şerit/ızgara, D tanı.
