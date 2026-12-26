@@ -1,9 +1,9 @@
 // Küre — kamera görüntüsündeki bedeni ışık parçacıklarına çevirir; ortadaki küre iki elle sıkıştırılıp çekilir.
 import * as THREE from 'three';
-import { Etkilesim, AYAR } from './etkilesim.js';
-import { Hareket, Carpi, Kalp, Cerceve } from './hareket.js';
-import { Cizim, durum } from './cizim.js';
-import { Nesneler } from './nesneler.js';
+import { Etkilesim, AYAR } from './etkilesim.js?v=2612261959';
+import { Hareket, Carpi, Kalp, Cerceve } from './hareket.js?v=2612261959';
+import { Cizim, durum } from './cizim.js?v=2612261959';
+import { Nesneler } from './nesneler.js?v=2612261959';
 
 const MP = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@1.5.0';
 const MODEL = 'https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_full/float16/1/pose_landmarker_full.task';
@@ -509,7 +509,7 @@ function lifDenetle() { // her tespitte: silüetin dışına taşan lif söner, 
 let kafa = 0, kesir = 0;
 function gecmisDoldur() { for (let r = 0; r < GH; r++) gecmis.set(kCiz, r * KS * 4); gecDoku.needsUpdate = true; }
 function lifGuncelle(t, dt) {
-  const canli = bedenVar && t - bedenT < 450;
+  const canli = bedenVar && t - bedenT < 1300;
   kesir += dt * 60; while (kesir >= 1) { kesir -= 1; kafa = (kafa + 1) % GH; gecmis.set(kCiz, kafa * KS * 4); } gecDoku.needsUpdate = true;
   siluetGuncelle(dt, canli);
   const art = dt * 3.2, az = dt * (canli ? 3.2 : 0.9); let dog = canli ? Math.ceil(LN * dt * 2.2) : 0;
@@ -528,7 +528,7 @@ let sonTespitT = 0;
 function isle(lm, m, w, h, t) {
   const yeni = lm && lm.length === 33;
   if (!yeni || !m) return;
-  const ilk = t - bedenT > 600, dt = Math.max(0.01, (t - sonTespitT) / 1000); sonTespitT = t; bedenT = t; bedenVar = true;
+  const ilk = t - bedenT > 1300, dt = Math.max(0.01, (t - sonTespitT) / 1000); sonTespitT = t; bedenT = t; bedenVar = true;
   let top = 0; const satir = new Int32Array(h); for (let j = 0, k = 0; j < h; j++) for (let i = 0; i < w; i++, k++) if (m[k] > 0.5) { satir[j]++; top++; }
   if (top < 40) { m = ornekMaske(lm); w = oc.width; h = oc.height; } // maske boşsa iskeletten doldur
   let alt = 1; if (top >= 40) { let k = 0; for (let j = h - 1; j >= 0; j--) { k += satir[j]; if (k > top * 0.003) { alt = j / h; break; } } }
@@ -759,7 +759,7 @@ function dalgaUygula(i, px, py, u) {
   }
 }
 function parcacikGuncelle(t, dt) {
-  const canli = bedenVar && t - bedenT < 450;
+  const canli = bedenVar && t - bedenT < 1300;
   if (bedenVar && !canli) { // beden kadrajdan çıkınca ışık havaya dağılır
     bedenVar = false; for (let i = 0; i < N; i++) { if (kem[i] >= 0 && !(serb[i] > 0)) { hiz[i * 2] = (Math.random() - 0.5) * 0.9; hiz[i * 2 + 1] = (Math.random() - 0.3) * 0.7; } kem[i] = -1; serb[i] = 0; }
   }
@@ -826,7 +826,7 @@ let isci = null, mesgul = false;
 const secenek = { baseOptions: { modelAssetPath: MODEL, delegate: 'CPU' }, runningMode: 'VIDEO', numPoses: 1, outputSegmentationMasks: true, minPoseDetectionConfidence: 0.5, minPosePresenceConfidence: 0.5, minTrackingConfidence: 0.5 }; // CPU: GPU kipinde beden maskesi bazı bilgisayarlarda boş dönüyor
 async function takipciYukle() {
   try {
-    const w = new Worker('./takip.js');
+    const w = new Worker('./takip.js?v=2612261959');
     await new Promise((ok, no) => { w.onmessage = (e) => e.data.tur === 'hazir' ? ok() : no(new Error(e.data.mesaj)); w.onerror = (e) => no(new Error(e.message || 'işçi')); w.postMessage({ tur: 'kur', mp: MP, op: secenek }); setTimeout(() => no(new Error('zaman aşımı')), 25000); });
     w.onmessage = (e) => { const d = e.data; mesgul = false; kare++; if (d.mesaj) hata = 'takip: ' + d.mesaj; if (d.lm && !ornek && akis) { elKare++; const t = performance.now(); if (document.body.classList.contains('oynuyor') || kisiBak(d.lm, t)) { en = video.videoWidth / video.videoHeight || en; isle(d.lm, d.m, d.w, d.h, t); } } };
     isci = w; takipci = true; delege = 'ayrı'; return;
@@ -837,7 +837,7 @@ async function takipciYukle() {
 // nesneler: ayrı bir işçi, seyrek çalışır; duran nesneler hatırlanır
 const MPN = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14'; let nIsci = null, nHazir = false, nMesgul = false, nT = -1e9, nesneAcik = true, nMs = 0, nLm = null, nTam = -1e9;
 function nesneIsciKur() {
-  if (nIsci) return; nIsci = new Worker('./nesne.js'); nIsci.onerror = () => { nHazir = false; };
+  if (nIsci) return; nIsci = new Worker('./nesne.js?v=2612261959'); nIsci.onerror = () => { nHazir = false; };
   nIsci.onmessage = (e) => { const d = e.data; if (d.tur === 'hazir') { nHazir = true; return; } if (d.tur === 'hata') { console.warn('nesne tanıma açılamadı:', d.mesaj); return; } nMesgul = false; nT = performance.now(); nMs = d.ms || 0; if (d.liste && nesneAcik && akis) nesneler.isle(d.liste, d.w, d.h, nLm, en, ayakVar, nT); };
   nIsci.postMessage({ tur: 'kur', mp: MPN });
 }
