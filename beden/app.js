@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { Etkilesim, AYAR } from './etkilesim.js';
 import { Hareket, Carpi, Kalp } from './hareket.js';
-import { Cizim } from './cizim.js';
+import { Cizim, durum } from './cizim.js';
 import { Nesneler } from './nesneler.js';
 
 const MP = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@1.5.0';
@@ -55,7 +55,7 @@ const ODA = { x: 3.15, tavan: 2.05, arka: -3.3 };
 const uO = { ...uD, uOX: { value: ODA.x }, uRenk: { value: new THREE.Vector3(1, .56, .26) }, uGuc: { value: 0 }, uYer: { value: new THREE.Vector2() }, uR: { value: .25 }, uT: { value: 0 }, uZemin: { value: -0.98 }, uGovde: { value: new THREE.Vector3(0, .8, 0) }, uAltin: { value: 0 }, uGen: { value: 0 }, uFaz: { value: 0 }, uVurus: { value: 0 }, uOrta: { value: 0 }, uCek: { value: 0 }, uAcik: { value: 1 }, uTek: { value: 1 }, uDolu: { value: 0 }, uIP: { value: new THREE.Matrix4() }, uCW: { value: new THREE.Matrix4() } };
 // duran nesneler: arka duvarda şeritlerin altından kabarır (nesnenin kendisi çizilmez)
 const KW = 160, KH = 90, kabHedef = new Float32Array(KW * KH), kabV = new Float32Array(KW * KH), kabB = new Uint8Array(KW * KH), kabDoku = new THREE.DataTexture(kabB, KW, KH, THREE.RedFormat, THREE.UnsignedByteType); kabDoku.minFilter = kabDoku.magFilter = THREE.LinearFilter; kabDoku.unpackAlignment = 1; kabDoku.needsUpdate = true;
-Object.assign(uO, { uKab: { value: kabDoku }, uKabG: { value: 0 }, uEn: { value: 16 / 9 }, uBasis: { value: new THREE.Vector4() } });
+Object.assign(uO, { uKab: { value: kabDoku }, uKabG: { value: 0 }, uEn: { value: 16 / 9 }, uBasis: { value: new THREE.Vector4() }, uYol: { value: 0 }, uEvde: { value: 1 }, uEkr: { value: new THREE.Vector2(1, 1) } });
 let kabSurum = -1, kabSakin = true;
 function kabartmaGuncelle(dt) {
   if (kabSurum !== nesneler.surum) {
@@ -73,17 +73,18 @@ const fon = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMateri
   vertexShader: `uniform mat4 uIP, uCW; varying vec3 vYon;
     void main(){ vec4 q = uIP * vec4(position.xy, 1.0, 1.0); vYon = mat3(uCW) * (q.xyz / q.w); gl_Position = vec4(position.xy, 1.0, 1.0); }`,
   fragmentShader: SOK + `uniform float uGuc, uT, uR, uZemin, uAltin, uGen, uFaz, uVurus, uOrta, uCek, uAcik, uTek, uDolu; uniform vec3 uRenk, uGovde; uniform vec2 uYer; uniform mat4 uCW; varying vec3 vYon;
-    uniform float uOX, uKabG, uEn; uniform sampler2D uKab; uniform vec4 uBasis;
+    uniform float uOX, uKabG, uEn, uYol, uEvde; uniform vec2 uEkr; uniform sampler2D uKab; uniform vec4 uBasis;
     float kab(vec2 p){ vec2 u = vec2(0.5 - p.x / (2.7 * uEn), 0.93 - (p.y - uZemin) / 2.7); vec2 k = smoothstep(vec2(0.0), vec2(0.03), u) * smoothstep(vec2(1.0), vec2(0.97), u); return texture2D(uKab, u).r * k.x * k.y; }
     #define OX uOX
     const float OT = ${ODA.tavan}, OA = ${ODA.arka}, HUCRE = 0.44;
     float h2(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
     // çizgileri büken alan (köşelerde kesintisiz, çünkü yüzeyde değil mekânda tanımlı)
     vec3 alan(vec3 p, vec3 kure, float dr){
-      float f = uFaz; vec3 F = uGen * 0.24 * vec3(
+      float f = uFaz; vec3 pg = p; p.z -= uYol; vec3 F = uGen * 0.24 * vec3(
         sin(p.y * 1.7 + f * 1.1 + p.z * 0.7) + 0.5 * sin(p.z * 2.3 - f * 0.8),
         sin(p.z * 1.5 + f * 0.9 + p.x * 0.8) + 0.5 * sin(p.x * 2.1 + f * 1.3),
         sin(p.x * 1.4 - f + p.y * 0.9) + 0.5 * sin(p.y * 2.6 + f * 0.7));
+      p = pg;
       for (int i = 0; i < 2; i++) {                                                   // gezinen kabartılar, vuruşta şişer
         float k = float(i); vec3 c = vec3(OX * 0.85 * sin(f * 0.31 + k * 2.1), 0.15 + 0.9 * sin(f * 0.43 + k * 1.3), -1.7 + 1.7 * sin(f * 0.27 + k * 1.7)), d = p - c;
         float yon = mod(k, 2.0) < 0.5 ? 1.0 : -0.75; F -= d * exp(-dot(d, d) * 0.95) * yon * min(0.80, uGen * (0.45 + 0.75 * uVurus));
@@ -113,6 +114,7 @@ const fon = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMateri
       // bedenin çevresi sakin kalsın: figürün arkasında çizgiler solar
       vec3 on = ro + rd * ((-0.1 - ro.z) / rd.z); vec2 bd = vec2(on.x - uGovde.x, max(0.0, abs(on.y - 0.5 * (uGovde.y + uZemin)) - 0.5 * (uGovde.y - uZemin))); cizgi *= 1.0 - 0.75 * uDolu * exp(-dot(bd, bd) * 2.6);
       cizgi *= mix(0.42, 0.85, clamp(uGen * 0.8 + vh + sh, 0.0, 1.0));                  // sessizken çizgiler soluk, ses açıldıkça belirgin
+      { vec2 e2 = gl_FragCoord.xy / uEkr; cizgi *= 1.0 - 0.88 * uEvde * smoothstep(0.36, 0.24, e2.x) * smoothstep(0.36, 0.46, e2.y) * smoothstep(0.99, 0.90, e2.y); }   // ana ekranda yazının arkası sakin
       // köşe ve temas gölgeleri
       float ao = 1.0; if (yuz != 0) ao *= 1.0 - 0.09 * exp(-(OX - abs(p.x)) * 3.2); if (yuz != 1) { ao *= 1.0 - 0.10 * exp(-(p.y - uZemin) * 3.0); ao *= 1.0 - 0.10 * exp(-(OT - p.y) * 3.0); } if (yuz != 2) ao *= 1.0 - 0.10 * exp(-(p.z - OA) * 2.4);
       vec2 ay = (p.xz - vec2(uGovde.x, -0.06)) * vec2(1.0, 1.5); float golge = zemin * uGovde.z * (0.42 * exp(-dot(ay, ay) * 9.0) + 0.20 * exp(-dot(ay, ay) * 1.7));
@@ -248,7 +250,7 @@ function elRenkGuncelle(eller, t, dt) {
   const on = Math.max(0, 1 - (t - onayT) / 650), bekliyor = t - Math.max(sonTutma, basT) > 6000 ? 0.10 + 0.10 * Math.sin(t / 420) : 0;
   [eller && eller.sol, eller && eller.sag].forEach((e, i) => {
     const hz = tutus.hazirEl[i], tut = tutus.tutuyor, var_ = carpi.aday || kalp.aday || (e && e.g > AYAR.gorunur) ? 1 : 0;
-    const h = Math.max(on, carpi.dolma > 0 ? 0.1 + 0.9 * carpi.dolma : 0, kalp.dolma > 0 ? 0.1 + 0.9 * kalp.dolma : 0, tut ? (!tutus.mod || tutus.mod === 'bitti' ? 0.25 : tutus.mod === 'ses' ? 0.15 + 0.85 * tutus.ses : 0.2 + 0.8 * tutus.dolma) : hz ? 0.25 + 0.75 * tutus.bas : bekliyor);
+    const h = Math.max(on, !document.body.classList.contains('oynuyor') && !evSen && AD[vitrin] === 'carpi' ? 0.62 * evAg(t) : 0, carpi.dolma > 0 ? 0.1 + 0.9 * carpi.dolma : 0, kalp.dolma > 0 ? 0.1 + 0.9 * kalp.dolma : 0, tut ? (!tutus.mod || tutus.mod === 'bitti' ? 0.25 : tutus.mod === 'ses' ? 0.15 + 0.85 * tutus.ses : 0.2 + 0.8 * tutus.dolma) : hz ? 0.25 + 0.75 * tutus.bas : bekliyor);
     elV[i] += (var_ - elV[i]) * Math.min(1, dt * 10); elD[i] += (h - elD[i]) * Math.min(1, dt * 14);
   });
   uL.uEl.value.set(elV[0], elD[0], elV[1], elD[1]); uL.uElRenk.value.lerp(SARKI[aktif].el, Math.min(1, dt * 7)); uL.uElYer.value[0].set(cizP[30], cizP[31], cizP[38], cizP[39]); uL.uElYer.value[1].set(cizP[32], cizP[33], cizP[40], cizP[41]);
@@ -589,7 +591,8 @@ function dalgaKonumu(t, dt) {
   if (!durdu && t - vurusT < 60 && t - vurT > 380) vurT = t;
   vurus = bas;
   // genlik ses düzeyi ve müziğin o anki gücüyle artar; durunca yay gibi düzleşir
-  const hedefG = durdu ? 0 : (0.05 + Math.pow(sesG, 1.25) * (0.50 + 0.25 * ortaSes + 0.60 * vurus)) * (muzik.paused && !denemeRitim ? 0.35 : 1);
+  const evde = !document.body.classList.contains('oynuyor'); if (evde) uO.uYol.value += dt * 0.55; uO.uEvde.value += ((evde ? 1 : 0) - uO.uEvde.value) * Math.min(1, dt * 4); renderer.getDrawingBufferSize(uO.uEkr.value);
+  const hedefG = evde ? 0.42 : durdu ? 0 : (0.05 + Math.pow(sesG, 1.25) * (0.50 + 0.25 * ortaSes + 0.60 * vurus)) * (muzik.paused && !denemeRitim ? 0.35 : 1);
   genV += ((hedefG - genlik) * 60 - genV * 11) * dt; genlik += genV * dt;
   akisFaz += dt * (durdu ? 0 : 0.10 + sesG * (0.30 + 0.45 * tempo) + vurus * sesG * 3.6) * (hizG > 1 ? hizG * 1.15 : hizG);
   uO.uGen.value = Math.max(0, genlik) + parla * 0.5; uO.uFaz.value = akisFaz; uO.uVurus.value = vurus; uO.uOrta.value = ortaSes; uO.uCek.value = kis((kutup - 1) * 0.55, -0.8, 0.45) * can;
@@ -620,7 +623,7 @@ function sesGuncelle(v, dt, t) {
 const tutus = new Etkilesim(0.5), hareket = new Hareket(), carpi = new Carpi(), kalp = new Kalp();
 const basG = [0, 0], basH = [0, 0];
 let vitrin = 0, vitrinT = performance.now(), vitrinElle = 0, vCan = 1; // ana ekranda küre hareketleri kendisi gösterir
-let jole = 0, joleV = 0, joleF = 0; const elIc = [false, false], elW = [0, 0], elOn = [{ x: 0, y: 0 }, { x: 0, y: 0 }];
+let evFav = 0; let jole = 0, joleV = 0, joleF = 0; const elIc = [false, false], elW = [0, 0], elOn = [{ x: 0, y: 0 }, { x: 0, y: 0 }];
 let kalkT = -1e9;
 function gec(yon, t) {
   const eski = SARKI[aktif].sicak.toArray(); lifRuzgar.set(-yon * 2.6, 0.35); lifRenk = 1.1;
@@ -647,7 +650,7 @@ function kureGuncelle(t, dt) {
   else if (t - bedenT > 2500) { const g = !document.body.classList.contains('oynuyor'), a = camera.aspect; yuva.x += (0 - yuva.x) * dt * 2; yuva.y += ((g && a <= 1 ? 0.4 : 0.12) - yuva.y) * dt * 2; }
   const oynu = document.body.classList.contains('oynuyor');
   if (varMi && oynu) { carpi.guncelle(cizP, S, gor, t); if (carpi.olay) { cik(t); return; } } else carpi.sifirla();
-  if (varMi && !oynu && akis && !basliyor) { kalp.guncelle(cizP, S, gor, t); if (kalp.olay) { basla(); return; } } else kalp.sifirla();
+  if (!oynu && t - kisiT > 700) { kalp.sifirla(); if (evSen) { evSen = false; bedenT = -1e9; } }
   for (const a of [0, 1]) { const yk = (Math.min(cizP[55 + a * 2], cizP[63 + a * 2]) - ZEMIN) / S; if (varMi && basH[a] > 0.30 && yk < 0.22) { basG[a] = 1; basH[a] = 0; } else basH[a] = Math.max(basH[a] * Math.exp(-dt * 1.5), yk); basG[a] *= Math.exp(-dt * 4); }
   uO.uBasis.value.set(cizP[54], basG[0] * (0.4 + can * 0.6), cizP[56], basG[1] * (0.4 + can * 0.6)); kabartmaGuncelle(dt);
   const elG = varMi ? { sol: el(15, 17, 19), sag: el(16, 18, 20) } : null, eller = elG && oynu && !carpi.aday ? elG : null;
@@ -664,9 +667,12 @@ function kureGuncelle(t, dt) {
   const ev = !document.body.classList.contains('oynuyor'), vz = (t - vitrinT) / 1000; let vb = 0, vy = 0, vo = 1, vk = 1;
   if (carpi.aday) vo = 1 - 0.86 * yumusat(0, 0.45, carpi.dolma); // çarpıda küre geri çekilir, kollar görünür
   if (ev) {
-    if (vz > (vitrin === 2 ? 4.4 : 3.4)) vitrinSec((vitrin + 1) % VITRIN, t, false);
-    if (vitrin === 0) hk = 1 + 0.55 * Math.sin(vz * 3.5); else if (vitrin === 1) { hk = vz < 1.7 ? 0.34 : 1; vk = vz < 1.7 ? 0 : 1; } else if (vitrin === 2) { hy += 0.26 * yumusat(0, 0.7, vz) * (1 - yumusat(2.4, 3.2, vz)); if (vz > 2.1 && kureler[aktif].dus < vitrinT) kureler[aktif].dus = t; } else if (vitrin === 3) vb = 1; else if (vitrin === 4) vy = 1; else if (vitrin === 6) vo = 1 - 0.72 * yumusat(0.2, 1.4, vz);
-  }
+    if (vz > evSure()) vitrinSec((vitrin + 1) % VITRIN, t, false);
+    if (!evSen) { // küre, karakterin elindeki hareketi izler
+      const w = evAg(t), k = durum(AD[vitrin], evGT(t)).k; hk = 1 + ((AD[vitrin] === 'bastir' ? 1 : k.a / 13) - 1) * w; vy = AD[vitrin] === 'bastir' ? (k.a - 13) / 7 * w : 0; vb = k.bol * w; vk = 1 - k.tas * w; vo = 1 - (1 - k.gor) * w; hy += (58 - k.y) * 0.0154 * YK * w; evFav = k.yap * w;
+      const y = k.mavi * w > 0.5 ? 1 : 0; if (aktif !== y) { aktif = y; uK = kureler[aktif].u; kutupV = 0; }
+    } else evFav = 0;
+  } else evFav = 0;
   if (ev) evGuncelle(t);
   vCan += (vk - vCan) * Math.min(1, dt * 7);
   // yaylı kutup: bırakınca sallanarak yuvarlağa döner
@@ -691,7 +697,7 @@ function kureGuncelle(t, dt) {
     if (yv !== k.yuva) { if (yv * k.yuva < 0) { k.olc = 0; k.x = yuva.x + yv * 4.2 * S; } k.yuva = yv; }
     const tx = a ? km.x : yuva.x + yv * 3.1 * S, ty = a ? km.y : yuva.y + (0.1 + Math.sin(t / 1300 + i * 2) * 0.07) * S;
     const yer = Math.abs(k.x - tx) > 0.6 * S, h = 1 - Math.exp(-dt * (a ? (yer ? 7 : 30) : 5)); k.x += (tx - k.x) * h; k.y += (ty - k.y) * h; k.z += ((a ? 0.10 + 0.10 * kis(k.b, 0, 1) : -0.5) - k.z) * h;
-    const o = a ? vo : oyun ? 0.17 : 0; k.olc += (o - k.olc) * (1 - Math.exp(-dt * 5));
+    const o = a ? vo : oyun ? 0.17 : 0; k.olc += (o - k.olc) * (1 - Math.exp(-dt * 5)); if (ev && !a) k.olc = 0;
     const u = k.u, e = a ? sesG : 0.16, bb = a ? bas : 0;
     u.uZaman.value += dt * (0.5 + e * 0.9 + bb) * (a ? can * hizG : 1); u.uSes.value += (e + kalk * 0.4 * (a ? 1 : 0) - u.uSes.value) * Math.min(1, dt * 12); u.uBas.value = bb;
     if (!a) u.uKutup.value += (1 - u.uKutup.value) * Math.min(1, dt * 6);
@@ -710,7 +716,7 @@ function kureGuncelle(t, dt) {
       k.m2.visible = b > 0.02; k.m.position.set(dx * ay, dy * ay, dz * ay); k.m2.position.set(-dx * ay, -dy * ay, -dz * ay); k.m.scale.set(cx * sc, cy * sc, cx * sc); k.m2.scale.copy(k.m.scale); k.y1.value.set(-dx, -dy, -dz).multiplyScalar(ko); k.y2.value.set(dx, dy, dz).multiplyScalar(ko); }
     k.g.position.set(k.x, k.y, k.z); k.g.scale.setScalar(Math.max(1e-3, R * k.olc * k.dur * (a ? 1 + (nefes - 1) * can : nefes) * (1 + u.uYakin.value * (1 - u.uTut.value) * 0.05 + kalk * 0.18 * (a ? 1 : 0))));
     // favori yaprakları
-    k.fav += ((favori.has(i) || (ev && a && vitrin === 2 && vz < 2.1) ? 1 : 0) - k.fav) * Math.min(1, dt * 2.2); const d = (t - k.dus) / 1000, H = k.h.material.uniforms;
+    k.fav += ((favori.has(i) || (ev && a && evFav > 0.5) ? 1 : 0) - k.fav) * Math.min(1, dt * (ev ? 5 : 2.2)); const d = (t - k.dus) / 1000, H = k.h.material.uniforms;
     H.uT.value += dt * (a ? can * hizG : 0.6); H.uCan.value = u.uCan.value; H.uVur.value = bb; H.uDus.value = d < 2.4 ? d : -1; H.uAc.value = d < 2.4 ? 1 : k.fav; k.h.visible = d < 2.4 || k.fav > 0.01;
     k.h.scale.set((1 + 0.5 * Math.max(0, k.b)) * (a ? Math.max(1, 0.4 + 0.6 * kutup) : 1), 1 - 0.18 * k.yas, 1); k.h.rotation.z += dt * 0.10 * (a ? can * hizG : 1);
   });
@@ -798,6 +804,16 @@ function parcacikGuncelle(t, dt) {
 // ---------------------------------------------------------------- kamera ve vücut takibi
 const video = document.createElement('video'); video.playsInline = true; video.muted = true;
 const kucuk = document.createElement('canvas'), kx = kucuk.getContext('2d', { willReadFrequently: false });
+// ana ekranda gerçek kişi ayrıca izlenir; kollarını kaldırınca karakter ona dönüşür
+const kP = new Float32Array(66), kG = new Float32Array(33); let kisiT = -1e9, kisiUst = -1e9, evSen = false;
+function kisiBak(lm, t) {
+  const e = video.videoWidth / video.videoHeight || 16 / 9, q = t - kisiT > 600 ? 1 : 0.6; kisiT = t;
+  for (let i = 0; i < 33; i++) { kP[i * 2] += ((0.5 - lm[i].x) * 2 * e - kP[i * 2]) * q; kP[i * 2 + 1] += ((0.5 - lm[i].y) * 2 - kP[i * 2 + 1]) * q; kG[i] = lm[i].visibility ?? 1; }
+  const s = Math.max(0.06, Math.hypot(kP[22] - kP[24], kP[23] - kP[25]), Math.hypot((kP[22] + kP[24] - kP[46] - kP[48]) / 2, (kP[23] + kP[25] - kP[47] - kP[49]) / 2) * 0.68);
+  if (!basliyor) { kalp.guncelle(kP, s, kG, t); if (kalp.olay) { basla(); return false; } }
+  const yukari = Math.min(kP[31], kP[33]) > (kP[23] + kP[25]) / 2 && Math.min(kG[13], kG[14]) > 0.4; if (yukari) kisiUst = t;
+  const once = evSen; evSen = t - kisiUst < 900; if (evSen !== once) { bedenT = -1e9; lifRuzgar.set(0, 1.0); } return evSen;
+}
 let takipci = null, sonVideoT = -1, kare = 0, elKare = 0, kareT0 = performance.now(), hz = 0, hata = '', delege = '';
 let isci = null, mesgul = false;
 const secenek = { baseOptions: { modelAssetPath: MODEL, delegate: 'CPU' }, runningMode: 'VIDEO', numPoses: 1, outputSegmentationMasks: true, minPoseDetectionConfidence: 0.5, minPosePresenceConfidence: 0.5, minTrackingConfidence: 0.5 }; // CPU: GPU kipinde beden maskesi bazı bilgisayarlarda boş dönüyor
@@ -805,7 +821,7 @@ async function takipciYukle() {
   try {
     const w = new Worker('./takip.js');
     await new Promise((ok, no) => { w.onmessage = (e) => e.data.tur === 'hazir' ? ok() : no(new Error(e.data.mesaj)); w.onerror = (e) => no(new Error(e.message || 'işçi')); w.postMessage({ tur: 'kur', mp: MP, op: secenek }); setTimeout(() => no(new Error('zaman aşımı')), 25000); });
-    w.onmessage = (e) => { const d = e.data; mesgul = false; kare++; if (d.mesaj) hata = 'takip: ' + d.mesaj; if (d.lm && !ornek && akis) { elKare++; isle(d.lm, d.m, d.w, d.h, performance.now()); } };
+    w.onmessage = (e) => { const d = e.data; mesgul = false; kare++; if (d.mesaj) hata = 'takip: ' + d.mesaj; if (d.lm && !ornek && akis) { elKare++; const t = performance.now(); if (document.body.classList.contains('oynuyor') || kisiBak(d.lm, t)) { en = video.videoWidth / video.videoHeight || en; isle(d.lm, d.m, d.w, d.h, t); } } };
     isci = w; takipci = true; delege = 'ayrı'; return;
   } catch (e) { console.warn('ayrı takip açılamadı, ana akışta sürüyor:', e.message); }
   const { FilesetResolver, PoseLandmarker } = await import(MP + '/vision_bundle.mjs');
@@ -865,34 +881,47 @@ async function basla() {
   } catch (e) { kameraHatasi(e); }
   basliyor = false;
 }
-const VITRIN = 7, satirlar = [...document.querySelectorAll('#hareketler [data-cizim]')], cizimler = satirlar.map((b) => new Cizim(b, b.dataset.cizim)), yonCizim = new Cizim($('yon'), 'kalp');
+const AD = ['ses', 'ez', 'kaldir', 'kes', 'bastir', 'adim', 'carpi'], VITRIN = AD.length, satirlar = [...document.querySelectorAll('#serit [data-cizim]')], cizimler = satirlar.map((b) => new Cizim(b, b.dataset.cizim)), yonCizim = new Cizim($('yon'), 'kalp');
+const ANLAT = [
+  ['Sıkıştır ya da çek', 'Küreyi iki elinle tut. Sıkıştırınca ses kısılır, çekince açılır.', 'Ses'],
+  ['Ez, sonra aç', 'Tamamen ezersen müzik durur. Tutup açarsan kaldığı yerden sürer.', 'Dur, devam et'],
+  ['Başının üstüne kaldır', 'Şarkı favorin olur. Yeniden kaldırırsan favoriden çıkar.', 'Favori'],
+  ['Ortadan kes', 'Tek elini kürenin içinden hızla indir. Müzik iki kat hızlanır.', 'İki kat hız'],
+  ['Yavaşça bastır', 'Tek elinle kürenin üstünden bastır. Müzik yarı hıza düşer.', 'Yarı hız'],
+  ['Yana adım at', 'Ellerin boşken yana bir adım at. Yandaki şarkı gelir.', 'Başka şarkı'],
+  ['Kollarını çarpı yap', 'Göğsünün önünde bir saniye kadar tut. Ana ekrana dönersin.', 'Çıkış'],
+];
+const kartlar = ANLAT.map((a, i) => { const e = document.createElement('div'); e.className = 'kart cam'; const c = new Cizim(e, AD[i]), b = document.createElement('b'); b.textContent = a[2]; e.append(b); $('kartlar').append(e); return { e, c }; });
 const SAKIN = matchMedia('(prefers-reduced-motion: reduce)').matches; let yonBas = 0;
-// ana ekran: seçili hareketin çizimi oynar, yönlendirme kişinin durumuna göre değişir
+const ON = 0.9, evSure = () => ON + cizimler[vitrin].sure + 0.9, evGT = (t) => (t - vitrinT) / 1000 - ON, evAg = (t) => { const v = (t - vitrinT) / 1000, s = evSure(); return yumusat(0.35, 0.95, v) * (1 - yumusat(s - 0.55, s, v)); };
+// ana ekran: seçili hareketin kartı ve küçük çizimi karakterle aynı anda oynar, yönlendirme kişinin durumuna göre değişir
 function evGuncelle(t) {
-  if (!SAKIN) cizimler[vitrin].ciz(((t - vitrinT) / 1000) % (cizimler[vitrin].sure + 0.2));
-  const gordu = bedenVar && t - bedenT < 700, d = kalp.dolma, yz = $('hata').textContent ? '' : !takipci ? 'Hazırlanıyor' : !akis ? 'Kameraya izin ver' : !gordu ? 'Kameranın karşısına geç' : d > 0.05 ? 'Böyle kal' : 'Başlamak için ellerini başının üstünde birleştir';
+  if (!SAKIN) { const g = Math.max(0, evGT(t)); kartlar[vitrin].c.ciz(g); cizimler[vitrin].ciz(g); }
+  const gordu = t - kisiT < 700, d = kalp.dolma, yz = $('hata').textContent ? '' : !takipci ? 'Hazırlanıyor' : !akis ? 'Kameraya izin ver' : !gordu ? 'Kameranın karşısına geç' : d > 0.05 ? 'Böyle kal' : 'Başlamak için ellerini başının üstünde birleştir';
   if ($('yonYazi').textContent !== yz) $('yonYazi').textContent = yz;
   if (d > 0) { yonCizim.ciz(1.6, 0.2 + 0.8 * d); yonBas = t; } else if (!SAKIN) yonCizim.ciz(((t - yonBas) / 1000) % (yonCizim.sure + 0.4));
 }
 function vitrinSec(i, t, elle) {
   if (vitrin !== i) cizimler[vitrin].ciz(cizimler[vitrin].h.poz);
-  if (elle) vitrinElle = t; vitrin = i; vitrinT = t; satirlar.forEach((b, k) => b.setAttribute('aria-pressed', k === i)); jole = Math.max(jole, 0.08);
-  const y = i === 5 ? 1 : 0; if (aktif !== y) { aktif = y; uK = kureler[aktif].u; }
+  if (elle) vitrinElle = t; vitrin = i; vitrinT = t; satirlar.forEach((b, k) => b.setAttribute('aria-pressed', k === i));
+  kartlar.forEach(({ e }, k) => { const f = (k - i + VITRIN) % VITRIN; e.dataset.yer = f === 0 ? 'on' : f === 1 ? 'sonra' : f === 2 ? 'uzak' : f === VITRIN - 1 ? 'gitti' : ''; }); kartlar[i].c.ciz(0);
+  $('ad').textContent = ANLAT[i][0]; $('ne').textContent = ANLAT[i][1]; if (!SAKIN) for (const x of ['ad', 'ne']) $(x).animate([{ opacity: 0, transform: 'translateY(14px)' }, { opacity: 1, transform: 'none' }], { duration: 520, delay: x === 'ne' ? 90 : 0, easing: 'cubic-bezier(.2,.7,.2,1)', fill: 'backwards' });
 }
 satirlar.forEach((b, i) => { b.onclick = b.onfocus = () => vitrinSec(i, performance.now(), true); b.onpointerenter = () => vitrin !== i && vitrinSec(i, performance.now(), true); });
 // çıkış: her şey başa döner, kamera kapanır, ana ekran gelir
 function cik(t) {
   onaySesi('cik'); document.body.classList.remove('oynuyor', 'fare'); ornek = false; // kamera açık kalır: başlatma hareketini bekler
  
-  carpi.sifirla(); hareket.sifirla(); nesneler.sifirla(); tutus.tutuyor = false; tutus.mod = null; tutus.dolma = tutus.bas = tutus.yakinlik = 0; tutus.ses = 0.5; favori.clear(); durdu = elleDurdu = false; oynHiz = 1; yokluk = 0; if (!akis) bedenT = -1e9; kalp.sifirla();
+  carpi.sifirla(); hareket.sifirla(); nesneler.sifirla(); tutus.tutuyor = false; tutus.mod = null; tutus.dolma = tutus.bas = tutus.yakinlik = 0; tutus.ses = 0.5; favori.clear(); durdu = elleDurdu = false; oynHiz = 1; yokluk = 0; bedenT = -1e9; kisiUst = -1e9; evSen = false; kalp.sifirla();
   vitrinSec(0, t, false); setTimeout(() => { if (document.body.classList.contains('oynuyor')) return; muzik.pause(); muzik.src = SES_YOLU(0); }, 500);
 }
-function girisiKapat() { if (aktif !== 0) { aktif = 0; uK = kureler[0].u; } vCan = 1; carpi.sifirla(); document.body.classList.add('oynuyor'); basT = performance.now(); }
+vitrinSec(0, performance.now(), false);
+function girisiKapat() { evSen = false; bedenT = -1e9; if (aktif !== 0) { aktif = 0; uK = kureler[0].u; } vCan = 1; carpi.sifirla(); document.body.classList.add('oynuyor'); basT = performance.now(); }
 $('ornek').onclick = () => { ornek = true; ornekT0 = performance.now(); sesKur(); girisiKapat(); };
 $('kameralar').onchange = async (e) => { try { ornek = false; await kameraAc(e.target.value); kayit.yaz(e.target.value); } catch (x) { hata = 'kamera: ' + x.message; $('tani').classList.add('acik'); } };
 const tam = () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen();
 $('tamEkran').onclick = tam;
-addEventListener('keydown', (e) => { if (e.target.tagName === 'SELECT') return; if (e.key === 'f') tam(); if (e.key === 'Enter' && e.target === document.body && !document.body.classList.contains('oynuyor') && takipci) basla(); if (e.key === 'q' && document.body.classList.contains('oynuyor')) cik(performance.now()); if (e.key === 'n') { nesneAcik = !nesneAcik; nesneler.sifirla(); } if (e.key === 'l') uO.uTek.value = 1 - uO.uTek.value; if (e.key === 'k') { acikHedef = 1 - acikHedef; document.body.classList.toggle('acik', acikHedef > 0.5); } if (e.key === 'd') $('tani').classList.toggle('acik'); });
+addEventListener('keydown', (e) => { if (e.target.tagName === 'SELECT') return; if (e.key === 'f') tam(); if (e.key === 'j') document.body.classList.toggle('serit'); if (e.key === 'Enter' && e.target === document.body && !document.body.classList.contains('oynuyor') && takipci) basla(); if (e.key === 'q' && document.body.classList.contains('oynuyor')) cik(performance.now()); if (e.key === 'n') { nesneAcik = !nesneAcik; nesneler.sifirla(); } if (e.key === 'l') uO.uTek.value = 1 - uO.uTek.value; if (e.key === 'k') { acikHedef = 1 - acikHedef; document.body.classList.toggle('acik', acikHedef > 0.5); } if (e.key === 'd') $('tani').classList.toggle('acik'); });
 let fareZ = 0; addEventListener('pointermove', () => { document.body.classList.add('fare'); clearTimeout(fareZ); fareZ = setTimeout(() => document.body.classList.remove('fare'), 2200); });
 addEventListener('error', (e) => { hata = String(e.message).slice(0, 140); }); addEventListener('unhandledrejection', (e) => { hata = String(e.reason && e.reason.message || e.reason).slice(0, 140); });
 for (const o of ['pointerdown', 'keydown']) addEventListener(o, () => { document.body.classList.add('etkin'); if (sb && sb.state === 'suspended') sb.resume(); if (sb && document.body.classList.contains('oynuyor') && !durdu && muzik.paused) muzik.play().catch(() => {}); });
@@ -937,15 +966,38 @@ function ornekMaske(P) {
 
 // ---------------------------------------------------------------- döngü
 let onceki = performance.now(), fps = 0;
-// ana ekranda oda, panelin yanında kalan alana ortalanır; başlayınca ortaya kayar
-let evG = document.body.classList.contains('oynuyor') ? 0 : 1, evSon = '';
-function evKaydir(dt) {
-  const h = document.body.classList.contains('oynuyor') ? 0 : 1; evG += (h - evG) * (1 - Math.exp(-dt * 4)); if (Math.abs(h - evG) < 0.002) evG = h;
-  const k = innerWidth > innerHeight ? evG * $('giris').offsetWidth / 2 : 0, a = k.toFixed(1) + '|' + innerWidth + '|' + innerHeight; if (a === evSon) return; evSon = a;
-  if (k > 0.5) camera.setViewOffset(innerWidth, innerHeight, -k, 0, innerWidth, innerHeight); else camera.clearViewOffset(); uO.uIP.value.copy(camera.projectionMatrixInverse);
+// ana ekranda kamera, anlatılan harekete göre karakterin ilgili yerine yaklaşır: [yakınlık, bakış x, bakış y, yana kayma]
+const BAKIS = { ses: [1.5, 0, 0.10, -0.5], ez: [1.75, 0, 0.12, 0.35], kaldir: [0.92, 0, 0.08, 0.3], kes: [1.45, 0, 0.12, -0.6], bastir: [1.7, 0, 0.12, 0.55], adim: [1.18, 0, -0.16, 0], carpi: [1.8, 0, 0.18, -0.25], kalp: [1, 0, -0.11, 0] };
+const bk = [1, 0, -0.11, 0], bkV = [0, 0, 0, 0]; let bkSon = '';
+function kameraEv(dt) {
+  const h = document.body.classList.contains('oynuyor') || evSen ? BAKIS.kalp : BAKIS[AD[vitrin]], q = Math.min(dt, 0.033);
+  for (let i = 0; i < 4; i++) { bkV[i] += ((h[i] - bk[i]) * 9 - bkV[i] * 6) * q; bk[i] += bkV[i] * q; if (Math.abs(h[i] - bk[i]) < 1e-4 && Math.abs(bkV[i]) < 1e-3) { bk[i] = h[i]; bkV[i] = 0; } }
+  const a = bk.map((v) => v.toFixed(4)).join() + innerWidth + 'x' + innerHeight; if (a === bkSon) return; bkSon = a;
+  camera.zoom = bk[0]; camera.position.set(bk[3], 0.32, D); camera.lookAt(bk[1], bk[2], 0); camera.updateProjectionMatrix(); camera.updateMatrixWorld(); uO.uIP.value.copy(camera.projectionMatrixInverse); uO.uCW.value.copy(camera.matrixWorld);
+}
+// ana ekranın karakteri: olduğu yerde yürür, sırası gelen hareketi yapar
+const kisa = (x) => x * 0.0077;
+function evPoz(s, ad, gt, g) {
+  const f = s * 5.6, P = Array.from({ length: 33 }, () => ({ x: 0.5, y: 0.2, visibility: 1 })), W = 0.1, d = durum(ad, gt), ox = kisa(d.dx) * g + Math.sin(f) * 0.007, by = -Math.abs(Math.cos(f)) * 0.010 + 0.005;
+  const ko = (i, x, y) => { P[i].x = 0.5 + x * 270 / 480; P[i].y = y; };
+  ko(0, ox * 0.9, 0.17 + by); for (let i = 1; i < 11; i++) ko(i, ox * 0.9 + (i % 2 ? 1 : -1) * 0.035, 0.165 + by);
+  for (const [sg, a] of [[1, 0], [-1, 1]]) {
+    const fz = f + a * Math.PI, kalk = Math.max(0, Math.sin(fz)), ileri = Math.cos(fz), om = 0.285 + by, ox2 = ox + sg * W;
+    ko(11 + a, ox2 + sg * 0.002 * ileri, om); ko(23 + a, ox + sg * W * 0.60, 0.54 + by);
+    const ay = 0.905 - 0.085 * kalk + 0.014 * ileri, ax = ox * 0.6 + sg * W * (0.52 + 0.25 * d.ac * g); ko(25 + a, ox * 0.8 + sg * W * (0.60 + 0.10 * kalk), 0.722 - 0.050 * kalk + by); ko(27 + a, ax, ay); ko(29 + a, ax, ay + 0.014); ko(31 + a, ax + sg * W * 0.22, ay + 0.030 + 0.008 * kalk);
+    // kol: yürürken sallanır, hareket gelince ona geçer (karakter aynalıdır: ekranın solu r)
+    const c = a ? d.l : d.r, hx = ox + kisa(c[2] - 50), hy = om + kisa(c[3] - 42), yx = ox2 + sg * (0.030 - 0.022 * Math.max(0, -ileri)), yy = om + 0.262 - 0.030 * Math.max(0, -ileri), ex = yx + (hx - yx) * g, ey = yy + (hy - yy) * g;
+    let vx = ex - ox2, vy = ey - om, L = Math.hypot(vx, vy) + 1e-6; const l1 = 0.150, l2 = 0.155, m = Math.min(L, l1 + l2 - 0.002), cc = (l1 * l1 - l2 * l2 + m * m) / (2 * m), h = Math.sqrt(Math.max(0, l1 * l1 - cc * cc)); vx /= L; vy /= L; const nx = -vy * sg, ny = vx * sg, yon = nx * sg + ny * 0.6 > 0 ? 1 : -1, dx = ox2 + vx * cc + nx * h * yon, dy = om + vy * cc + ny * h * yon, ux = (ex - dx) / l2, uy = (ey - dy) / l2;
+    ko(13 + a, dx, dy); ko(15 + a, ex - ux * 0.022, ey - uy * 0.022); ko(17 + a, ex + ux * 0.012, ey + uy * 0.012); ko(19 + a, ex + ux * 0.020, ey + uy * 0.020); ko(21 + a, ex, ey);
+  }
+  return P;
+}
+let evT = -1e9;
+function karakter(t) {
+  if (evSen || t - evT < 32) return; evT = t; en = 480 / 270; const P = evPoz(t / 1000, AD[vitrin], evGT(t), evAg(t)); isle(P, ornekMaske(P), 480, 270, t);
 }
 function adim(t, dt) {
-  evKaydir(dt);
+  kameraEv(dt); if (!ornek && !document.body.classList.contains('oynuyor')) karakter(t);
   if (ornek) { if (t - ornekSon > 32) { ornekSon = t; en = 480 / 270; const P = ornekPoz((t - ornekT0) / 1000); if (ornekYakin !== 1) for (const q of P) { q.x = 0.5 + (q.x - 0.5) * ornekYakin; q.y = 0.17 + (q.y - 0.17) * ornekYakin + 0.05 * (ornekYakin - 1); } isle(P, ornekMaske(P), 480, 270, t); } }
   else { try { tespit(t); } catch (e) { hata = 'takip: ' + e.message; } }
   parcacikGuncelle(t, dt); lifGuncelle(t, dt); kureGuncelle(t, dt); dalgaKonumu(t, dt); sesGuncelle(document.body.classList.contains('oynuyor') ? sesG : 0, dt, t); renderer.render(scene, camera);
@@ -965,4 +1017,4 @@ renderer.setAnimationLoop(dongu);
 takipciYukle().then(() => { if (!sorgu.has('deneme') && !sorgu.has('ornek')) return kameraHazirla().catch(kameraHatasi); }).catch((e) => { console.error(e); $('hata').textContent = 'Vücut takibi yüklenemedi. İnternet bağlantısını kontrol edip sayfayı yenile.'; hata = e.message; });
 if (new URLSearchParams(location.search).has('ornek')) { ornek = true; ornekT0 = performance.now(); girisiKapat(); }
 
-window.__kure = { basla, kalp, ornekPoz, ornekMaske, nesneler, carpi, cik, get sonLm() { return sonLm; },  get hiz() { return oynHiz; }, gec, olayDene: hareketOlay, get can2() { return can; }, set tek(v) { uO.uTek.value = v; }, get yer() { return { YK, YO, ayakVar }; }, set yakin(v) { ornekYakin = v; }, get olcum() { return { genlik, vurus, orta: ortaSes, tempo, faz: akisFaz, bas }; }, set ritim(f) { denemeRitim = f; }, set acik(v) { acikHedef = v; uO.uAcik.value = v; }, get durdu() { return durdu; }, get can() { return can; }, tutus, hareket, favori, get aktif() { return aktif; }, get hareketlilik() { return hareketlilik; }, isle, adim, renderer, get kutup() { return kutup; }, get S() { return S; }, get hata() { return hata; }, get bedenVar() { return bedenVar; }, set ornekT0(v) { ornekT0 = v; }, basla, muzik, get hz() { return hz; }, get delege() { return delege; } };
+window.__kure = { basla, kisiBak, vitrinSec, evPoz, kalp, ornekPoz, ornekMaske, nesneler, carpi, cik, get sonLm() { return sonLm; },  get hiz() { return oynHiz; }, gec, olayDene: hareketOlay, get can2() { return can; }, set tek(v) { uO.uTek.value = v; }, get yer() { return { YK, YO, ayakVar }; }, set yakin(v) { ornekYakin = v; }, get olcum() { return { genlik, vurus, orta: ortaSes, tempo, faz: akisFaz, bas }; }, set ritim(f) { denemeRitim = f; }, set acik(v) { acikHedef = v; uO.uAcik.value = v; }, get durdu() { return durdu; }, get can() { return can; }, tutus, hareket, favori, get aktif() { return aktif; }, get hareketlilik() { return hareketlilik; }, isle, adim, renderer, get kutup() { return kutup; }, get S() { return S; }, get hata() { return hata; }, get bedenVar() { return bedenVar; }, set ornekT0(v) { ornekT0 = v; }, basla, muzik, get hz() { return hz; }, get delege() { return delege; } };

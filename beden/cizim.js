@@ -1,5 +1,5 @@
 // cizim.js — hareketlerin nasıl yapıldığını gösteren çizimler. Odadaki figürle aynı dil: siyah beden, turkuaz eller, turuncu küre.
-const NS = 'http://www.w3.org/2000/svg', BEDEN = '#17141c', EL = '#00a5b8', KURE = [214, 84, 52], MAVI = [44, 110, 214], TAS = [120, 116, 126], YAPRAK = '#e0a21b';
+const NS = 'http://www.w3.org/2000/svg', BEDEN = 'var(--beden, #17141c)', EL = '#00a5b8', KURE = [214, 84, 52], MAVI = [44, 110, 214], TAS = [120, 116, 126], YAPRAK = '#e0a21b';
 const yu = (u) => u * u * (3 - 2 * u), ara = (a, b, u) => a + (b - a) * u;
 // kol: [dirsek x, y, el x, y] (0..100; beden ortası 50). k: küre {x, y, a: yarı en, b: yarı boy, bol: bölünme, yap: yaprak, tas, mavi, gor}
 const A = [30, 60, 30, 78], T = [27, 55, 37, 58], K = { x: 50, y: 58, a: 13, b: 13, bol: 0, yap: 0, tas: 0, mavi: 0, gor: 1 };
@@ -15,23 +15,28 @@ export const HAREKETLER = {
   carpi: { poz: 1.4, el: .42, k: [s(0, DIK), s(.8, [32, 64, 63, 42], 0, { gor: 0 }), s(2.8, [32, 64, 63, 42], 0, { gor: 0 }), s(3.4, DIK)] },
   kalp: { poz: 1.6, egri: 1, kutu: '0 -20 100 138', k: [s(0, DIK, 0, { gor: 0 }), s(.35, DIK, 0, { gor: 0 }), s(1.3, [21, 22, 46, -4], 0, { gor: 0 }), s(3.1, [21, 22, 46, -4], 0, { gor: 0 }), s(3.9, DIK, 0, { gor: 0 })] },
 };
-const yeni = (ad, o, ic) => { const e = document.createElementNS(NS, ad); for (const k in o) e.setAttribute(k, o[k]); ic && ic.append(e); return e; };
+/** bir hareketin t anındaki duruşu: kollar, küre, gövde kayması (çizim de, ana ekrandaki karakter de bunu kullanır) */
+export function durum(ad, t) {
+  const L = HAREKETLER[ad].k; t = Math.max(0, Math.min(L[L.length - 1].t, t)); let i = 0; while (i < L.length - 2 && L[i + 1].t <= t) i++; const p = L[i], q = L[i + 1], u = yu(Math.max(0, Math.min(1, (t - p.t) / (q.t - p.t)))), n = (a, b) => ara(a, b, u), k = {}; for (const z in p.k) k[z] = n(p.k[z], q.k[z]);
+  return { k, dx: n(p.dx, q.dx), ac: n(p.ac, q.ac), l: p.l.map((v, z) => n(v, q.l[z])), r: p.r.map((v, z) => n(v, q.r[z])) };
+}
+const yeni = (ad, o, ic) => { const e = document.createElementNS(NS, ad); for (const k in o) if (String(o[k]).startsWith('var(')) e.style[k] = o[k]; else e.setAttribute(k, o[k]); ic && ic.append(e); return e; };
 export class Cizim {
   constructor(yer, ad) {
-    this.h = HAREKETLER[ad]; this.sure = this.h.k[this.h.k.length - 1].t; const v = this.svg = yeni('svg', { viewBox: this.h.kutu || '-4 -18 108 101', 'aria-hidden': 'true' }); yer.prepend(v);
+    this.ad = ad; this.h = HAREKETLER[ad]; this.sure = this.h.k[this.h.k.length - 1].t; const v = this.svg = yeni('svg', { viewBox: this.h.kutu || '-4 -18 108 101', 'aria-hidden': 'true' }); yer.prepend(v);
     if (this.h.hayalet) { const g = yeni('g', { opacity: .16, transform: 'translate(-16 0)' }, v); this._beden(g); yeni('path', { d: 'M37 42 L34 60 L34 78 M63 42 L66 60 L66 78 M45 76 L43 113 M55 76 L57 113', fill: 'none', stroke: BEDEN, 'stroke-width': 8, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }, g); }
     this.g = yeni('g', {}, v); const cz = (g, r, w = 8) => yeni('path', { fill: 'none', stroke: r, 'stroke-width': w, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }, g);
     this.bacak = cz(this.g, this.h.kutu ? BEDEN : 'none', 9); this._beden(this.g);
     this.yap = yeni('g', {}, this.g); for (let i = 0; i < 9; i++) yeni('ellipse', { rx: 3.6, ry: 6.2, fill: YAPRAK }, this.yap);
-    this.k1 = yeni('ellipse', {}, this.g); this.k2 = yeni('ellipse', {}, this.g); this.kol = []; this.el = []; this.ara = []; for (const z of [0, 1]) { this.ara[z] = cz(this.g, '#f4f1f4', 12.5); this.kol[z] = cz(this.g, BEDEN); this.el[z] = cz(this.g, EL); } /* açık kontur: kol gövdenin önünde seçilsin */ this.ciz(this.h.poz, 0);
+    this.k1 = yeni('ellipse', {}, this.g); this.k2 = yeni('ellipse', {}, this.g); this.kol = []; this.el = []; this.ara = []; for (const z of [0, 1]) { this.ara[z] = cz(this.g, 'var(--kontur, #f4f1f4)', 12.5); this.kol[z] = cz(this.g, BEDEN); this.el[z] = cz(this.g, EL); } /* açık kontur: kol gövdenin önünde seçilsin */ this.ciz(this.h.poz, 0);
   }
   _beden(g) { yeni('circle', { cx: 50, cy: 21, r: 10.5, fill: BEDEN }, g); yeni('path', { d: 'M40 42 H60 L57 76 H43 Z', fill: BEDEN, stroke: BEDEN, 'stroke-width': 9, 'stroke-linejoin': 'round' }, g); }
   /** t: saniye, dolu: 0..1 renk koldan yukarı tırmanır */
   ciz(t, dolu = 0) {
-    const L = this.h.k; t = Math.min(this.sure, t); let i = 0; while (i < L.length - 2 && L[i + 1].t <= t) i++; const p = L[i], q = L[i + 1], u = yu(Math.max(0, Math.min(1, (t - p.t) / (q.t - p.t)))), n = (a, b) => ara(a, b, u), k = {}; for (const z in p.k) k[z] = n(p.k[z], q.k[z]);
-    this.g.setAttribute('transform', `translate(${n(p.dx, q.dx).toFixed(2)} 0)`); const ac = n(p.ac, q.ac) * 9; this.bacak.setAttribute('d', `M45 76 L${43 - ac} 113 M55 76 L${57 + ac} 113`);
-    [[37, p.l, q.l], [63, p.r, q.r]].forEach(([ox, a, b], z) => {
-      const e = [n(a[0], b[0]), n(a[1], b[1])], h = [n(a[2], b[2]), n(a[3], b[3])], N = 24, P = [];
+    const d0 = durum(this.ad, t), k = d0.k;
+    this.g.setAttribute('transform', `translate(${d0.dx.toFixed(2)} 0)`); const ac = d0.ac * 9; this.bacak.setAttribute('d', `M45 76 L${43 - ac} 113 M55 76 L${57 + ac} 113`);
+    [[37, d0.l], [63, d0.r]].forEach(([ox, a], z) => {
+      const e = [a[0], a[1]], h = [a[2], a[3]], N = 24, P = [];
       for (let j = 0; j <= N; j++) { const w = j / N; if (this.h.egri) { const cx = 2 * e[0] - (ox + h[0]) / 2, cy = 2 * e[1] - (42 + h[1]) / 2, m = 1 - w; P.push([m * m * ox + 2 * m * w * cx + w * w * h[0], m * m * 42 + 2 * m * w * cy + w * w * h[1]]); } else P.push(w < .5 ? [ara(ox, e[0], w * 2), ara(42, e[1], w * 2)] : [ara(e[0], h[0], w * 2 - 1), ara(e[1], h[1], w * 2 - 1)]); }
       const d = (l) => 'M' + l.map((c) => c[0].toFixed(1) + ' ' + c[1].toFixed(1)).join('L'), bas = Math.round(N * (1 - Math.max(this.h.el || .24, dolu))); this.kol[z].setAttribute('d', d(P)); this.ara[z].setAttribute('d', d(P.slice(5))); this.el[z].setAttribute('d', d(P.slice(Math.min(N - 1, bas))));
     });

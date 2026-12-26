@@ -64,7 +64,7 @@ Karışmayı önleyen kurallar: tutunca ilk belirgin harekete kilitlenir, yeni k
 
 - Kadraja giren diz ve ayaklar kişinin gerçek hareketidir; yalnız görünmeyen kısım tamamlanır. Yere basan ayak şeritleri iter.
 - Arkada duran nesneler (sandalye, masa, bitki…) duvarda kabarır ve şeritleri büker. Ele alınan ya da üstüne oturulan nesne liften olup bedene katılır (`beden/nesne.js`, `beden/nesneler.js`). N tuşu nesneleri kapatır.
-- Ana ekranda düğme yoktur: kamera sayfa açılınca hazırlanır, balerin hareketi başlatır (yedek: Enter). Her hareketin çizimi `beden/cizim.js` içinde üretilir; seçili çizim oynarken küre de aynı hareketi gösterir. Yazı tipi Urbanist (SIL OFL, `beden/yazi/`). Q tuşu da çıkıştır.
+- Ana ekran: lif karakter odada yürür ve sırası gelen hareketi kendisi yapar; kamera o hareketin yerine yaklaşır. Solda adı ve açıklaması, sağda gelip giden cam kartlar, sol alt köşede bütün hareketler durur. Düğme yoktur: kamera sayfa açılınca hazırlanır; ellerini kaldıran kişi karakterin yerini alır, balerin hareketi başlatır (yedek: Enter). J, hareket şeridini deneyim sırasında da gösterir. Yazı tipi Urbanist (SIL OFL, `beden/yazi/`). Q tuşu da çıkıştır.
 - Kameranın gördüğü eller bedenden ayrı renktedir; komut ilerledikçe renk koldan yukarı tırmanır. Anlaşılan her komutta oda kısa süre şarkının rengine boyanır ve komutun kendi sesi duyulur. Ekranda halka ve çember yoktur.
 - Hız şarkı değişince normale döner.
 - Oda boş ve beyazdır; şeritleri ses, vuruş ve hızla dalgalanır.
