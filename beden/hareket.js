@@ -40,7 +40,7 @@ function kesisir(P) { // iki önkol (dirsek → parmak) birbirini kesiyor mu
   return y(a, b, c) * y(a, b, d) < 0 && y(c, d, a) * y(c, d, b) < 0;
 }
 // Kalp — başlatma: iki el başın üstünde birleşir, dirsekler dışa açık kalır (balerin duruşu). Yalnız ana ekranda dinlenir.
-export const KALP = { tutMs: 1100, kayipMs: 300, yukari: 0.5, yakin: 0.75, dirsek: 0.75 };
+export const KALP = { tutMs: 1100, kayipMs: 300, yukari: 0.45, yakin: 1.0, dirsek: 0.75 };
 export class Kalp {
   constructor(a = {}) { this.a = { ...KALP, ...a }; this.sifirla(); }
   sifirla() { this.dolma = 0; this.aday = false; this.olay = false; this._bas = null; this._son = -1e9; this._bitti = true; }
