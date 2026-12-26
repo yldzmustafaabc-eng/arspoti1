@@ -6,21 +6,23 @@ const ortak = (a, b) => { const w = Math.min(a[2], b[2]) - Math.max(a[0], b[0]),
 const uz = (a, b) => Math.hypot((a[0] + a[2] - b[0] - b[2]) / 2, (a[1] + a[3] - b[1] - b[3]) / 2);
 export class Nesneler {
   constructor() { this.liste = []; this.surum = 0; }
+  /** el dolu mu: 0 sol, 1 sağ */
+  dolu(el) { return this.liste.some((n) => n.bag && n.bag.e[0] === 15 + el); }
   sifirla() { this.liste = []; this.surum++; }
-  get duran() { return this.liste.filter((n) => !n.bag && n.say >= 2); }
+  get duran() { return this.liste.filter((n) => !n.bag && !n.puan && n.say >= (DURAN.has(n.ad) ? 2 : 5)); }
   get bagli() { return this.liste.filter((n) => n.bag); }
   /** gelen: [{ad, k:[x0,y0,x1,y1], m:Uint8|null}], w,h: maske boyu, lm: o karedeki 33 nokta | null, en: görüntü oranı, ayak: bacaklar kadrajda mı */
   isle(gelen, w, h, lm, en, ayak, t) {
     this.w = w; this.h = h; const kul = new Set();
     for (const g of gelen) {
-      let n = null, p = 0; for (const q of this.liste) { if (kul.has(q)) continue; const o = ortak(q.k, g.k), s = o > 0.3 ? o + (q.ad === g.ad ? 0.3 : 0) : q.ad === g.ad && q.bag && uz(q.k, g.k) < 0.35 ? 0.1 : 0; if (s > p) { p = s; n = q; } }
+      let n = null, p = 0; for (const q of this.liste) { if (kul.has(q)) continue; const o = ortak(q.k, g.k), s = o > 0.3 ? o + (q.ad === g.ad ? 0.3 : 0) : q.ad === g.ad && q.bag && uz(q.k, g.k) < 0.5 ? 0.1 : 0; if (s > p) { p = s; n = q; } }
       if (!n) { if (!g.m) continue; n = { ad: g.ad, say: 0, puan: 0, bag: null, k: g.k, m: g.m }; this.liste.push(n); }
       kul.add(n); n.say++; n.son = t; n.k = g.k; if (g.m) n.m = g.m;
       const e = lm && n.m ? this._temas(n, lm, en, ayak) : null; n.puan = Math.max(0, Math.min(3, n.puan + (e ? 1 : -1)));
       if (e && n.puan >= 2) n.bag = { e, x: this._x(e, lm), y: this._y(e, lm) }; else if (n.puan === 0) n.bag = null;
     }
     const kisi = lm && [Math.min(lm[11].x, lm[12].x, lm[23].x, lm[24].x) - 0.03, lm[0].y - 0.08, Math.max(lm[11].x, lm[12].x, lm[23].x, lm[24].x) + 0.03, Math.min(1, Math.max(lm[27].y, lm[28].y))];
-    this.liste = this.liste.filter((n) => { if (kul.has(n)) return true; if (n.bag) return t - n.son < 2500; const kap = kisi ? ustuste(n.k, kisi) : 0; if (kap > 0.25) { n.son = Math.max(n.son, t - 3000); return true; } return t - n.son < 5000; });
+    this.liste = this.liste.filter((n) => { if (kul.has(n)) return true; if (n.bag) return t - n.son < 3500; const kap = kisi ? ustuste(n.k, kisi) : 0; if (kap > 0.25) { n.son = Math.max(n.son, t - 3000); return true; } return t - n.son < 5000; });
     this.surum++;
   }
   _x(e, lm) { return e.reduce((s, i) => s + lm[i].x, 0) / e.length; }

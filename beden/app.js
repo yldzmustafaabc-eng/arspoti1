@@ -323,7 +323,8 @@ function yerlestir(lm, alt, ilk, dt) {
   ayakAday = ay === ayakVar ? 0 : ayakAday + dt; if (ilk || ayakAday > 0.4) { ayakVar = ay; ayakAday = 0; }
   const boy = Y(0) - (0.5 - alt) * 2; // burun-ayak yüksekliği: yan duran (omzu dar görünen) kişi odadan taşmasın
   const k = kis(ayakVar && boy > 0.1 ? Math.min(BOY_S / sr, 4.35 * BOY_S / boy) : BOY_S / sr, 0.3, 1.7), q = ilk ? 1 : 1 - Math.exp(-dt / 1.4), q2 = ilk ? 1 : 1 - Math.exp(-dt / 0.7);
-  const onceY = Y(0) * YK + YO; YK += (k - YK) * q; if (!ilk) YO = onceY - Y(0) * YK;                // ölçek değişirken baş yerinde kalır
+  let ku = k; if (ayakVar) for (const n of nesneler.bagli) { const by = (alt - n.k[1]) * 2; if (by > 0.2) ku = Math.min(ku, Math.max(0.3, 2.25 / by)); } // başın üstüne çıkan nesne (şemsiye) de ekrana sığsın
+  const onceY = Y(0) * YK + YO; YK += (ku - YK) * q; if (!ilk) YO = onceY - Y(0) * YK;                // ölçek değişirken baş yerinde kalır
   const hedef = ayakVar ? ZEMIN + 0.015 - (0.5 - alt) * 2 * YK : ZEMIN + 4.25 * BOY_S - Y(0) * YK; YO += (hedef - YO) * q2;
 }
 // kameranın görmediği bacak ve kolları, ayakta duran bir bedene göre tamamla
@@ -647,6 +648,7 @@ function kureGuncelle(t, dt) {
   for (const a of [0, 1]) { const yk = (Math.min(cizP[55 + a * 2], cizP[63 + a * 2]) - ZEMIN) / S; if (varMi && basH[a] > 0.30 && yk < 0.22) { basG[a] = 1; basH[a] = 0; } else basH[a] = Math.max(basH[a] * Math.exp(-dt * 1.5), yk); basG[a] *= Math.exp(-dt * 4); }
   uO.uBasis.value.set(cizP[54], basG[0] * (0.4 + can * 0.6), cizP[56], basG[1] * (0.4 + can * 0.6)); kabartmaGuncelle(dt);
   const eller = varMi && !carpi.aday ? { sol: el(15, 17, 19), sag: el(16, 18, 20) } : null;
+  if (eller) { if (nesneler.dolu(0)) eller.sol.g = 0; if (nesneler.dolu(1)) eller.sag.g = 0; } // nesne tutan el komut vermez
   tutus.guncelle(eller, yuva, S, t, { durdu, hiz: oynHiz, fav: favori.has(aktif) });
   if (tutus.olay) { sonTutma = t; if (tutus.olay === 'tuttu') { jole = Math.max(jole, 0.10); onaySesi('tuttu'); } else if (tutus.olay !== 'birakti') { hareketOlay(tutus.olay, t); sonTutma = t + 4000; } }
   if (varMi) { hareket.guncelle((cizP[46] + cizP[48]) / 2, S, t, tutus.tutuyor || tutus.tekEl || tutus.yakinlik > 0.75 || carpi.aday); if (hareket.olay) { hareketOlay(hareket.olay, t); sonTutma = t + 4000; } }
@@ -806,16 +808,18 @@ async function takipciYukle() {
   takipci = await PoseLandmarker.createFromOptions(await FilesetResolver.forVisionTasks(MP + '/wasm'), secenek); delege = 'ana';
 }
 // nesneler: ayrı bir işçi, seyrek çalışır; duran nesneler hatırlanır
-const MPN = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14'; let nIsci = null, nHazir = false, nMesgul = false, nT = -1e9, nesneAcik = true, nMs = 0, nLm = null;
+const MPN = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14'; let nIsci = null, nHazir = false, nMesgul = false, nT = -1e9, nesneAcik = true, nMs = 0, nLm = null, nTam = -1e9;
 function nesneIsciKur() {
   if (nIsci) return; nIsci = new Worker('./nesne.js'); nIsci.onerror = () => { nHazir = false; };
   nIsci.onmessage = (e) => { const d = e.data; if (d.tur === 'hazir') { nHazir = true; return; } if (d.tur === 'hata') { console.warn('nesne tanıma açılamadı:', d.mesaj); return; } nMesgul = false; nT = performance.now(); nMs = d.ms || 0; if (d.liste && nesneAcik && akis) nesneler.isle(d.liste, d.w, d.h, nLm, en, ayakVar, nT); };
   nIsci.postMessage({ tur: 'kur', mp: MPN });
 }
 function nesneBak(t) {
-  if (!nHazir || nMesgul || !nesneAcik || t - nT < (nesneler.liste.some((n) => n.puan > 0) ? 120 : 900)) return;
-  nMesgul = true; nLm = bedenVar ? sonLm : null; const kisi = bedenVar ? sonM : null;
-  createImageBitmap(video, { resizeWidth: 640, resizeHeight: Math.round(640 / en), resizeQuality: 'medium' }).then((b) => nIsci.postMessage({ tur: 'kare', kare: b, kisi, bilinen: nesneler.liste.filter((n) => !n.puan && n.say % 30 !== 29).map((n) => ({ ad: n.ad, k: n.k })) }, [b])).catch(() => { nMesgul = false; });
+  if (!nHazir || nMesgul || !nesneAcik || t - nT < (nesneler.liste.some((n) => n.puan > 0) ? 100 : 450)) return;
+  nMesgul = true; nLm = bedenVar ? sonLm : null; const kisi = bedenVar ? sonM : null, tam = t - nTam > 2200; if (tam) nTam = t;
+  const eller = nLm ? [[15, 17, 19], [16, 18, 20]].filter((e) => (nLm[e[0]].visibility ?? 1) > 0.5 && nesneler._y(e, nLm) < 1).map((e) => ({ x: nesneler._x(e, nLm), y: nesneler._y(e, nLm), r: Math.max(0.10, SR / 2 * 1.15) })) : [];
+  if (!tam && !eller.length) { nMesgul = false; nT = t; return; }
+  createImageBitmap(video, { resizeWidth: 1120, resizeHeight: Math.round(1120 / en), resizeQuality: 'medium' }).then((b) => nIsci.postMessage({ tur: 'kare', kare: b, kisi, eller, tam, bilinen: nesneler.liste.filter((n) => !n.puan && n.say % 30 !== 29).map((n) => ({ ad: n.ad, k: n.k })) }, [b])).catch(() => { nMesgul = false; });
 }
 function tespit(t) {
   if (akis && video.readyState >= 2) nesneBak(t);
