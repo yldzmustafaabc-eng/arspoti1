@@ -290,7 +290,8 @@ function yerlestir(lm, alt, ilk, dt) {
   SR = sr; const gorunur = Math.min(lm[27].visibility ?? 1, lm[28].visibility ?? 1) > 0.4;
   const ay = alt < (ayakVar ? 0.992 : 0.975) && gorunur && Math.max(lm[27].y, lm[28].y) < 1;   // ayaklar gerçekten kadrajda mı
   ayakAday = ay === ayakVar ? 0 : ayakAday + dt; if (ilk || ayakAday > 0.4) { ayakVar = ay; ayakAday = 0; }
-  const k = kis(BOY_S / sr, 0.3, 1.7), q = ilk ? 1 : 1 - Math.exp(-dt / 1.4), q2 = ilk ? 1 : 1 - Math.exp(-dt / 0.7);
+  const boy = Y(0) - (0.5 - alt) * 2; // burun-ayak yüksekliği: yan duran (omzu dar görünen) kişi odadan taşmasın
+  const k = kis(ayakVar && boy > 0.1 ? Math.min(BOY_S / sr, 4.35 * BOY_S / boy) : BOY_S / sr, 0.3, 1.7), q = ilk ? 1 : 1 - Math.exp(-dt / 1.4), q2 = ilk ? 1 : 1 - Math.exp(-dt / 0.7);
   const onceY = Y(0) * YK + YO; YK += (k - YK) * q; if (!ilk) YO = onceY - Y(0) * YK;                // ölçek değişirken baş yerinde kalır
   const hedef = ayakVar ? ZEMIN + 0.015 - (0.5 - alt) * 2 * YK : ZEMIN + 4.25 * BOY_S - Y(0) * YK; YO += (hedef - YO) * q2;
 }
