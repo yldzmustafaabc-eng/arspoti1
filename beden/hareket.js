@@ -43,7 +43,7 @@ function kesisir(P) { // iki önkol (dirsek → parmak) birbirini kesiyor mu
 export const KALP = { tutMs: 1100, kayipMs: 300, yukari: 0.45, yakin: 1.0, dirsek: 0.75 };
 export class Kalp {
   constructor(a = {}) { this.a = { ...KALP, ...a }; this.sifirla(); }
-  sifirla() { this.dolma = 0; this.aday = false; this.olay = false; this._bas = null; this._son = -1e9; this._bitti = true; }
+  sifirla() { this.dolma = 0; this.aday = false; this.olay = false; this._bas = null; this._son = -1e9; this._bitti = false; } // kişi kadraja bu duruşla girse de sayılır
   guncelle(P, S, gor, t) {
     const a = this.a; this.olay = false; const X = (i) => P[i * 2], Y = (i) => P[i * 2 + 1], o = (f, l) => l.reduce((n, i) => n + f(i), 0) / l.length, L = [15, 17, 19], R = [16, 18, 20];
     const lx = o(X, L), ly = o(Y, L), rx = o(X, R), ry = o(Y, R), uc = Math.min(Math.hypot(X(19) - X(20), Y(19) - Y(20)), Math.hypot(lx - rx, ly - ry)), omuz = (Y(11) + Y(12)) / 2;
