@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { Etkilesim, AYAR } from './etkilesim.js';
 import { Hareket, Carpi, Kalp } from './hareket.js';
+import { Cizim } from './cizim.js';
 import { Nesneler } from './nesneler.js';
 
 const MP = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@1.5.0';
@@ -666,6 +667,7 @@ function kureGuncelle(t, dt) {
     if (vz > (vitrin === 2 ? 4.4 : 3.4)) vitrinSec((vitrin + 1) % VITRIN, t, false);
     if (vitrin === 0) hk = 1 + 0.55 * Math.sin(vz * 3.5); else if (vitrin === 1) { hk = vz < 1.7 ? 0.34 : 1; vk = vz < 1.7 ? 0 : 1; } else if (vitrin === 2) { hy += 0.26 * yumusat(0, 0.7, vz) * (1 - yumusat(2.4, 3.2, vz)); if (vz > 2.1 && kureler[aktif].dus < vitrinT) kureler[aktif].dus = t; } else if (vitrin === 3) vb = 1; else if (vitrin === 4) vy = 1; else if (vitrin === 6) vo = 1 - 0.72 * yumusat(0.2, 1.4, vz);
   }
+  if (ev) evGuncelle(t);
   vCan += (vk - vCan) * Math.min(1, dt * 7);
   // yaylı kutup: bırakınca sallanarak yuvarlağa döner
   const sr = tutus.tutuyor ? 420 : 120, sn = tutus.tutuyor ? 34 : 7;
@@ -854,19 +856,26 @@ async function kameraHazirla() {
   if (istenen && istenen.deviceId !== simdikiKamera()) { await kameraAc(istenen.deviceId).catch(() => kameraAc()); $('kameralar').value = simdikiKamera(); }
   document.body.classList.add('izliyor');
 }
+function kameraHatasi(e) { console.error(e); $('hata').textContent = e.name === 'NotAllowedError' ? 'Kamera izni verilmedi. Adres çubuğundaki kamera simgesinden izin verip sayfayı yenile.' : e.name === 'NotFoundError' ? 'Kamera bulunamadı. Kabloyu ve kameranın USB webcam modunda olduğunu kontrol et.' : e.name === 'NotReadableError' ? 'Kamerayı başka bir program kullanıyor. O programı kapatıp sayfayı yenile.' : 'Kamera açılamadı: ' + e.message; }
 async function basla() {
-  if (basliyor) return; basliyor = true; $('basla').disabled = true; $('hata').textContent = ''; ornek = false; sesKur();
+  if (basliyor) return; basliyor = true; $('hata').textContent = ''; ornek = false; sesKur();
   try {
     await kameraHazirla(); onaySesi('basla');
     girisiKapat(); nesneIsciKur();
-  } catch (e) {
-    console.error(e);
-    $('hata').textContent = e.name === 'NotAllowedError' ? 'Kamera izni verilmedi. Adres çubuğundaki kamera simgesinden izin verip tekrar dene.' : e.name === 'NotFoundError' ? 'Kamera bulunamadı. Kabloyu ve kameranın USB webcam modunda olduğunu kontrol et.' : e.name === 'NotReadableError' ? 'Kamerayı başka bir program kullanıyor. O programı kapatıp tekrar dene.' : 'Kamera açılamadı: ' + e.message;
-  }
-  $('basla').disabled = false; basliyor = false;
+  } catch (e) { kameraHatasi(e); }
+  basliyor = false;
 }
-const VITRIN = 7, satirlar = [...document.querySelectorAll('#hareketler button')];
+const VITRIN = 7, satirlar = [...document.querySelectorAll('#hareketler [data-cizim]')], cizimler = satirlar.map((b) => new Cizim(b, b.dataset.cizim)), yonCizim = new Cizim($('yon'), 'kalp');
+const SAKIN = matchMedia('(prefers-reduced-motion: reduce)').matches; let yonBas = 0;
+// ana ekran: seçili hareketin çizimi oynar, yönlendirme kişinin durumuna göre değişir
+function evGuncelle(t) {
+  if (!SAKIN) cizimler[vitrin].ciz(((t - vitrinT) / 1000) % (cizimler[vitrin].sure + 0.2));
+  const gordu = bedenVar && t - bedenT < 700, d = kalp.dolma, yz = $('hata').textContent ? '' : !takipci ? 'Hazırlanıyor' : !akis ? 'Kameraya izin ver' : !gordu ? 'Kameranın karşısına geç' : d > 0.05 ? 'Böyle kal' : 'Başlamak için ellerini başının üstünde birleştir';
+  if ($('yonYazi').textContent !== yz) $('yonYazi').textContent = yz;
+  if (d > 0) { yonCizim.ciz(1.6, 0.2 + 0.8 * d); yonBas = t; } else if (!SAKIN) yonCizim.ciz(((t - yonBas) / 1000) % (yonCizim.sure + 0.4));
+}
 function vitrinSec(i, t, elle) {
+  if (vitrin !== i) cizimler[vitrin].ciz(cizimler[vitrin].h.poz);
   if (elle) vitrinElle = t; vitrin = i; vitrinT = t; satirlar.forEach((b, k) => b.setAttribute('aria-pressed', k === i)); jole = Math.max(jole, 0.08);
   const y = i === 5 ? 1 : 0; if (aktif !== y) { aktif = y; uK = kureler[aktif].u; }
 }
@@ -879,15 +888,14 @@ function cik(t) {
   vitrinSec(0, t, false); setTimeout(() => { if (document.body.classList.contains('oynuyor')) return; muzik.pause(); muzik.src = SES_YOLU(0); }, 500);
 }
 function girisiKapat() { if (aktif !== 0) { aktif = 0; uK = kureler[0].u; } vCan = 1; carpi.sifirla(); document.body.classList.add('oynuyor'); basT = performance.now(); }
-$('basla').onclick = basla;
 $('ornek').onclick = () => { ornek = true; ornekT0 = performance.now(); sesKur(); girisiKapat(); };
 $('kameralar').onchange = async (e) => { try { ornek = false; await kameraAc(e.target.value); kayit.yaz(e.target.value); } catch (x) { hata = 'kamera: ' + x.message; $('tani').classList.add('acik'); } };
 const tam = () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen();
 $('tamEkran').onclick = tam;
-addEventListener('keydown', (e) => { if (e.target.tagName === 'SELECT') return; if (e.key === 'f') tam(); if (e.key === 'q' && document.body.classList.contains('oynuyor')) cik(performance.now()); if (e.key === 'n') { nesneAcik = !nesneAcik; nesneler.sifirla(); } if (e.key === 'l') uO.uTek.value = 1 - uO.uTek.value; if (e.key === 'k') { acikHedef = 1 - acikHedef; document.body.classList.toggle('acik', acikHedef > 0.5); } if (e.key === 'd') $('tani').classList.toggle('acik'); });
+addEventListener('keydown', (e) => { if (e.target.tagName === 'SELECT') return; if (e.key === 'f') tam(); if (e.key === 'Enter' && e.target === document.body && !document.body.classList.contains('oynuyor') && takipci) basla(); if (e.key === 'q' && document.body.classList.contains('oynuyor')) cik(performance.now()); if (e.key === 'n') { nesneAcik = !nesneAcik; nesneler.sifirla(); } if (e.key === 'l') uO.uTek.value = 1 - uO.uTek.value; if (e.key === 'k') { acikHedef = 1 - acikHedef; document.body.classList.toggle('acik', acikHedef > 0.5); } if (e.key === 'd') $('tani').classList.toggle('acik'); });
 let fareZ = 0; addEventListener('pointermove', () => { document.body.classList.add('fare'); clearTimeout(fareZ); fareZ = setTimeout(() => document.body.classList.remove('fare'), 2200); });
 addEventListener('error', (e) => { hata = String(e.message).slice(0, 140); }); addEventListener('unhandledrejection', (e) => { hata = String(e.reason && e.reason.message || e.reason).slice(0, 140); });
-for (const o of ['pointerdown', 'keydown']) addEventListener(o, () => { if (sb && sb.state === 'suspended') sb.resume(); if (sb && document.body.classList.contains('oynuyor') && !durdu && muzik.paused) muzik.play().catch(() => {}); });
+for (const o of ['pointerdown', 'keydown']) addEventListener(o, () => { document.body.classList.add('etkin'); if (sb && sb.state === 'suspended') sb.resume(); if (sb && document.body.classList.contains('oynuyor') && !durdu && muzik.paused) muzik.play().catch(() => {}); });
 document.addEventListener('visibilitychange', () => { if (!document.hidden && sb) sb.resume(); });
 
 // ---------------------------------------------------------------- kamerasız örnek beden (deneme ve sunum yedeği)
@@ -951,8 +959,10 @@ function dongu() {
     kareT0 = t; kare = elKare = 0;
   }
 }
+const sorgu = new URLSearchParams(location.search);
 renderer.setAnimationLoop(dongu);
-takipciYukle().then(() => { $('basla').disabled = false; $('basla').textContent = 'Başla'; navigator.permissions?.query({ name: 'camera' }).then((q) => { if (q.state === 'granted' && !ornek) kameraHazirla().catch(() => {}); }).catch(() => {}); }).catch((e) => { console.error(e); $('basla').textContent = 'Takip yüklenemedi'; $('hata').textContent = 'Vücut takibi yüklenemedi. İnternet bağlantısını kontrol edip sayfayı yenile.'; hata = e.message; });
+// sayfa açılınca kamera kendiliğinden hazırlanır; başlatan şey harekettir (yedek: Enter)
+takipciYukle().then(() => { if (!sorgu.has('deneme') && !sorgu.has('ornek')) return kameraHazirla().catch(kameraHatasi); }).catch((e) => { console.error(e); $('hata').textContent = 'Vücut takibi yüklenemedi. İnternet bağlantısını kontrol edip sayfayı yenile.'; hata = e.message; });
 if (new URLSearchParams(location.search).has('ornek')) { ornek = true; ornekT0 = performance.now(); girisiKapat(); }
 
-window.__kure = { kalp, ornekPoz, ornekMaske, nesneler, carpi, cik, get sonLm() { return sonLm; },  get hiz() { return oynHiz; }, gec, olayDene: hareketOlay, get can2() { return can; }, set tek(v) { uO.uTek.value = v; }, get yer() { return { YK, YO, ayakVar }; }, set yakin(v) { ornekYakin = v; }, get olcum() { return { genlik, vurus, orta: ortaSes, tempo, faz: akisFaz, bas }; }, set ritim(f) { denemeRitim = f; }, set acik(v) { acikHedef = v; uO.uAcik.value = v; }, get durdu() { return durdu; }, get can() { return can; }, tutus, hareket, favori, get aktif() { return aktif; }, get hareketlilik() { return hareketlilik; }, isle, adim, renderer, get kutup() { return kutup; }, get S() { return S; }, get hata() { return hata; }, get bedenVar() { return bedenVar; }, set ornekT0(v) { ornekT0 = v; }, basla, muzik, get hz() { return hz; }, get delege() { return delege; } };
+window.__kure = { basla, kalp, ornekPoz, ornekMaske, nesneler, carpi, cik, get sonLm() { return sonLm; },  get hiz() { return oynHiz; }, gec, olayDene: hareketOlay, get can2() { return can; }, set tek(v) { uO.uTek.value = v; }, get yer() { return { YK, YO, ayakVar }; }, set yakin(v) { ornekYakin = v; }, get olcum() { return { genlik, vurus, orta: ortaSes, tempo, faz: akisFaz, bas }; }, set ritim(f) { denemeRitim = f; }, set acik(v) { acikHedef = v; uO.uAcik.value = v; }, get durdu() { return durdu; }, get can() { return can; }, tutus, hareket, favori, get aktif() { return aktif; }, get hareketlilik() { return hareketlilik; }, isle, adim, renderer, get kutup() { return kutup; }, get S() { return S; }, get hata() { return hata; }, get bedenVar() { return bedenVar; }, set ornekT0(v) { ornekT0 = v; }, basla, muzik, get hz() { return hz; }, get delege() { return delege; } };
