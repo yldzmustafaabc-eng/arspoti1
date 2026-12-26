@@ -35,6 +35,7 @@ export class Nesneler {
     }
     if (DURAN.has(n.ad)) return null;
     let en1 = 1e9, el = null; for (const e of [[15, 17, 19], [16, 18, 20]]) { if ((lm[e[0]].visibility ?? 1) < 0.4) continue; const x = this._x(e, lm), y = this._y(e, lm); for (let j = 0; j < this.h; j += 2) for (let i = 0; i < this.w; i += 2) if (n.m[j * this.w + i]) { const d = Math.hypot(((i + 0.5) / this.w - x) * en, (j + 0.5) / this.h - y); if (d < en1) { en1 = d; el = e; } } }
+    if (el) { const x = this._x(el, lm), y = this._y(el, lm), p = 0.2 * sr; if (en1 < 1.4 * sr && x > x0 - p / en && x < x1 + p / en && y > y0 - p && y < y1 + p) return el; } // ince sap maskede görünmeyebilir: el nesnenin kutusundaysa temas sayılır
     return en1 < (n.bag ? 0.8 : 0.4) * sr ? el : null; // tutulan nesne kolay kolay bırakılmış sayılmaz
   }
 }
