@@ -6,7 +6,7 @@ export const AYAR = {
   sesEsik: 0.2, kaldirEsik: 0.42,   // kilitlenme eşikleri (× S)
   ez: 0.5, cekBoy: 1.1, dolMs: 420,                  // eller bu kadar yaklaşınca küre ezilir
   kaldirBoy: 0.95, acBoy: 0.55, birlesBoy: 0.45,
-  kesMs: 520, basMs: 700,                            // hızlı geçiş keser, yavaş iniş bastırır
+  gecMs: 1300, basMs: 330,                            // bu sürede geçip çıkan el keser; bu kadar duran el bastırır
 };
 const sinir = (v, a, b) => Math.max(a, Math.min(b, v));
 
@@ -74,24 +74,26 @@ export class Etkilesim {
     this._yeniden = false;
     if (this.mod === 'ses') { const s = this._g[this._g.length - 1].t; let k = this._g[0]; for (const x of this._g) if (s - x.t >= 350) k = x; this.ses = k.ses; } // eller inerken oluşan kaymayı geri al
     this.tutuyor = false; this.mod = null; this.dolma = 0; this._ref = null; this._hazir = false; this._bosBas = null; this._bos = t; this.yakinlik = 0; this.olay ??= 'birakti'; }
+  // Tek el: kürenin içinden geçip karşıdan çıkan el keser (yukarıdan, yandan ya da çapraz); üstünden girip içinde duran el bastırır.
   _tekEller(e, C, S, R, t, dt, d) {
     const a = this.a; let bas = 0; const serbest = t - this._bos > 500 && !d.durdu;
     for (let i = 0; i < 2; i++) {
       const h = e[i], o = e[1 - i], k = this._tek[i];
-      if (h.g < a.gorunur) { if (t - (k.gor ?? -1e9) > 300) this._tek[i] = {}; continue; } // hızlı el bulanıklaşıp bir an kaybolabilir
-      const u = (h.x - C.x) / R, v = (h.y - C.y) / R, uzak = o.g < a.gorunur || o.y < C.y - 0.85 * R || Math.hypot(o.x - C.x, o.y - C.y) > 1.45 * R;
+      if (h.g < a.gorunur) { if (t - (k.gor ?? -1e9) > 350) this._tek[i] = {}; continue; } // hızlı el bulanıklaşıp bir an kaybolabilir
+      const u = (h.x - C.x) / R, v = (h.y - C.y) / R, uzak = o.g < a.gorunur || Math.hypot(o.x - C.x, o.y - C.y) > 1.12 * R;
       if (!serbest || !uzak) { this._tek[i] = {}; continue; }
-      const pu = k.u ?? u, pv = k.v ?? v; k.u = u; k.v = v; k.gor = t;
-      if (v > 1.0) { if (Math.abs(u) < 1.5) { k.ust = t; k.bitti = k.orta = false; this.hazirEl[i] = true; } else k.ust = undefined; continue; }
-      if (k.ust === undefined) continue;
-      if (pv > 0 && v <= 0) k.orta = Math.abs(pu + (u - pu) * pv / (pv - v)) < 0.95; // yayla inse de kürenin içinden geçti mi
-      if (Math.abs(u) > 1.35 || t - k.ust > 5000) { this._tek[i] = {}; continue; }
-      const sure = t - k.ust; if (k.bitti) { if (v < -1.4) this._tek[i] = {}; continue; }
-      this.tekEl = this.hazirEl[i] = true;
-      if (v < -0.6 && k.orta && (sure < a.kesMs || (v < -1.0 && sure < 620))) { k.bitti = true; this.olay = 'kes'; continue; }
-      if (sure < a.kesMs) continue;
-      if (v < -1.0) { this._tek[i] = {}; continue; }
-      if (Math.abs(u) < 1.05) { bas = sinir((1.0 - v) / 1.25, 0, 1); if (sure > a.basMs && v < -0.15) { k.bitti = true; this.olay = 'bastir'; } }
+      const r = Math.hypot(u, v), G = (k.g ??= []); G.push([t, u, v]); while (G.length > 2 && t - G[1][0] >= 200) G.shift(); k.hz = Math.hypot(u - G[0][1], v - G[0][2]) * R / S / Math.max(0.05, (t - G[0][0]) / 1000); k.gor = t; // hız son 0,2 saniyeden ölçülür
+      if (r > 1.1) {
+        const g = k.dis; // son dışarıdaki nokta; içeriden geçildiyse giriş noktasıdır
+        if (g && !k.bitti && (k.ic || t - g.t < 260)) { const du = u - g.u, dv = v - g.v, L = Math.hypot(du, dv), sap = Math.abs(g.u * dv - g.v * du) / (L + 1e-6); if (L > 1.7 && sap < 0.72 && dv / L < 0.55 && t - g.t < a.gecMs) { this.olay = 'kes'; this._tek[i] = { bek: t }; continue; } }
+        if (!(k.bek && t - k.bek < 450)) { if (!g || k.ic || t - g.t > 80 || g.u * u + g.v * v < 0) k.dis = { u, v, t }; } k.ic = k.bitti = false; k.dur = 0;
+        if (v > 0.9 && Math.abs(u) < 1.1 && r < 3) this.hazirEl[i] = true;
+        continue;
+      }
+      if (!k.dis || k.bek && t - k.bek < 450) continue;
+      if (!k.ic) { k.ic = true; k.dur = 0; k.ust = k.dis.v > 0.55 && k.dis.v > Math.abs(k.dis.u) * 0.7; }
+      this.tekEl = this.hazirEl[i] = true; if (k.bitti) continue;
+      if (k.ust && v < 0.85) { k.dur = k.hz < 0.8 ? k.dur + dt * 1000 : Math.max(0, k.dur - dt * 1500); bas = sinir(k.dur / a.basMs, 0, 1); if (k.dur >= a.basMs) { k.bitti = true; this.olay = 'bastir'; } }
     }
     this.bas += (bas - this.bas) * Math.min(1, dt * 12);
   }

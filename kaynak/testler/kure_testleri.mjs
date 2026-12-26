@@ -42,8 +42,14 @@ for (const fps of [12, 20, 30]) for (let tekrar = 0; tekrar < 6; tekrar++) {
   k('kes: yay çizerek', [[600, ASAGI, [.75, 1.0]], [300, ASAGI, [.75, 1.0]], [170, ASAGI, [.3, 0]], [170, ASAGI, [-.3, -.9]], [500, ASAGI, ASAGI]], es('kes'));
   k('kes: öbür el kucakta', [[600, [.3, -.75], [.9, 1.2]], [400, [.3, -.75], [.05, 1.4]], [260, [.3, -.75], [.05, -1]], [500, ASAGI, ASAGI]], es('kes'));
   k('art arda üç kesme', [1, 2, 3].flatMap(() => [[600, ASAGI, [.9, 1.2]], [400, ASAGI, [.05, 1.4]], [260, ASAGI, [.05, -1]], [500, ASAGI, ASAGI]]), es('kes,kes,kes'));
-  k('bastır', [[600, ASAGI, [.9, 1.2]], [400, ASAGI, [.05, 1.1]], [1500, ASAGI, [.05, -.25]], [400, ASAGI, [1, -.2]], [400, ASAGI, ASAGI]], es('bastir'));
-  k('bastırıp devam etmek kesmez', [[600, ASAGI, [.9, 1.2]], [400, ASAGI, [.05, 1.1]], [1900, ASAGI, [.05, -1]], [500, ASAGI, ASAGI]], es('bastir'));
+  k('bastır', [[600, ASAGI, [.9, 1.2]], [400, ASAGI, [.05, 1.1]], [1100, ASAGI, [.05, -.1]], [300, ASAGI, [.05, -.12]], [400, ASAGI, [1, -.2]], [400, ASAGI, ASAGI]], es('bastir'));
+  k('bastırıp devam etmek kesmez', [[600, ASAGI, [.9, 1.2]], [400, ASAGI, [.05, 1.1]], [900, ASAGI, [.05, .1]], [600, ASAGI, [.05, 0]], [700, ASAGI, [.05, -1]], [500, ASAGI, ASAGI]], es('bastir'));
+  k('kes: yavaşça', [[600, ASAGI, [.9, 1.2]], [400, ASAGI, [.05, 1.1]], [1300, ASAGI, [.05, -1.1]], [500, ASAGI, ASAGI]], es('kes'));
+  k('kes: omuzdan', [[600, ASAGI, [.35, .75]], [300, ASAGI, [.35, .75]], [350, ASAGI, [-.1, -.95]], [600, ASAGI, ASAGI]], es('kes'));
+  k('kes: yandan', [[600, ASAGI, [1.3, .05]], [300, ASAGI, [1.3, .05]], [350, ASAGI, [-1.0, 0]], [500, ASAGI, [-1.0, 0]], [150, ASAGI, [-.9, -1.1]], [500, ASAGI, ASAGI]], es('kes'));
+  k('kes: çapraz', [[600, ASAGI, [1.0, .9]], [300, ASAGI, [1.0, .9]], [320, ASAGI, [-.8, -.8]], [500, ASAGI, ASAGI]], es('kes'));
+  k('kürenin kenarından geçmek kesmez', [[600, ASAGI, [.95, 1.1]], [300, ASAGI, [.95, 1.1]], [350, ASAGI, [.95, -1.0]], [500, ASAGI, ASAGI]], es(''));
+  k('eli küreye uzatıp çekmek bir şey yapmaz', [[600, ASAGI, [1.1, 0]], [400, ASAGI, [.2, 0]], [500, ASAGI, [.2, 0]], [400, ASAGI, [1.1, 0]], [400, ASAGI, ASAGI]], es(''));
   k('yandan kol indirmek bir şey yapmaz', [[600, ASAGI, [1.1, 1.3]], [400, ASAGI, [1.1, 1.3]], [400, ASAGI, ASAGI], [500, ASAGI, ASAGI]], es(''));
   k('elini aşağıdan yukarı kaldırmak kesmez', [[500, ASAGI, [.1, -1.1]], [300, ASAGI, [.1, 1.3]], [400, ASAGI, [1.2, 1.2]], [500, ASAGI, ASAGI]], es(''));
   k('iki kolu birden indirmek kesmez', [[400, [1.8, 0], [1.8, 0]], [400, [.3, 1.6], [.3, 1.6]], [500, [.3, 1.6], [.3, 1.6]], [350, ASAGI, ASAGI], [500, ASAGI, ASAGI]], es(''));

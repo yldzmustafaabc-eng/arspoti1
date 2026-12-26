@@ -53,8 +53,8 @@ Bilgisayara bağlı kamera kişiyi görür, beden ince liflerden bir figüre dö
 | Taşı tutup aç | Işık patlar | Kaldığı yerden başlar |
 | Başının üstüne kaldır | Altın taç yaprakları açılır | Favoriye eklenir |
 | Favorideyken yeniden başının üstüne kaldır | Yapraklar yukarıdan dökülür | Favoriden çıkar |
-| Tek elle yukarıdan aşağı hızla kes | İkiye bölünür, yarılar döner | ×2 hızlanır |
-| Tek elle üstünden yavaşça bastır | Yassılır | ×0,5 yavaşlar |
+| Tek eli kürenin içinden geçirip karşıdan çıkar (yukarıdan, yandan ya da çapraz) | İkiye bölünür, yarılar döner | ×2 hızlanır |
+| Tek elle üstünden bastırıp içinde bir an dur | Yassılır | ×0,5 yavaşlar |
 | İki yarıyı (ya da yassı küreyi) sıkıştır | Tek küre olur | Normal hız |
 | Yana adım (eller boşken) | Yandaki küre öne gelir | Şarkı değişir |
 | Kollarını göğsünde çarpı yapıp yaklaşık 1,3 sn tut | Küre geri çekilir, renk kollara tırmanır | Ana ekrana dönülür, kamera açık bekler |
