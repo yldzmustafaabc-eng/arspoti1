@@ -75,7 +75,7 @@ const fon = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMateri
   fragmentShader: SOK + `uniform float uGuc, uT, uR, uZemin, uAltin, uGen, uFaz, uVurus, uOrta, uCek, uAcik, uTek, uDolu; uniform vec3 uRenk, uGovde; uniform vec2 uYer; uniform mat4 uCW; varying vec3 vYon;
     uniform float uOX, uKabG, uEn, uYol, uEvde; uniform vec2 uEkr; uniform sampler2D uKab; uniform vec4 uBasis;
     float kab(vec2 p){ vec2 u = vec2(0.5 - p.x / (2.7 * uEn), 0.93 - (p.y - uZemin) / 2.7); vec2 k = smoothstep(vec2(0.0), vec2(0.03), u) * smoothstep(vec2(1.0), vec2(0.97), u); return texture2D(uKab, u).r * k.x * k.y; }
-    #define OX uOX
+    #define OX 40.0   // yan duvar yok: köşesiz, tek beyaz yüzey
     const float OT = ${ODA.tavan}, OA = ${ODA.arka}, HUCRE = 0.44;
     float h2(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
     // çizgileri büken alan (köşelerde kesintisiz, çünkü yüzeyde değil mekânda tanımlı)
@@ -86,7 +86,7 @@ const fon = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMateri
         sin(p.x * 1.4 - f + p.y * 0.9) + 0.5 * sin(p.y * 2.6 + f * 0.7));
       p = pg;
       for (int i = 0; i < 2; i++) {                                                   // gezinen kabartılar, vuruşta şişer
-        float k = float(i); vec3 c = vec3(OX * 0.85 * sin(f * 0.31 + k * 2.1), 0.15 + 0.9 * sin(f * 0.43 + k * 1.3), -1.7 + 1.7 * sin(f * 0.27 + k * 1.7)), d = p - c;
+        float k = float(i); vec3 c = vec3(uOX * 0.85 * sin(f * 0.31 + k * 2.1), 0.15 + 0.9 * sin(f * 0.43 + k * 1.3), -1.7 + 1.7 * sin(f * 0.27 + k * 1.7)), d = p - c;
         float yon = mod(k, 2.0) < 0.5 ? 1.0 : -0.75; F -= d * exp(-dot(d, d) * 0.95) * yon * min(0.80, uGen * (0.45 + 0.75 * uVurus));
       }
       vec3 a = p - vec3(uGovde.x, uZemin, -0.1), b = p - vec3(uYer, OA);              // ayak altı ve kürenin arkasındaki duvar kişiyle birlikte bükülür
@@ -112,14 +112,16 @@ const fon = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMateri
       float cizgi = mix(max(ln.x, ln.y), ln.x, uTek);
       cizgi *= smoothstep(0.55, 0.25, w.x) * (uTek > 0.5 ? 1.0 : smoothstep(0.6, 0.3, w.y));   // köşelerde kesik çizgi oluşmasın
       // bedenin çevresi sakin kalsın: figürün arkasında çizgiler solar
-      vec3 on = ro + rd * ((-0.1 - ro.z) / rd.z); vec2 bd = vec2(on.x - uGovde.x, max(0.0, abs(on.y - 0.5 * (uGovde.y + uZemin)) - 0.5 * (uGovde.y - uZemin))); cizgi *= 1.0 - 0.75 * uDolu * exp(-dot(bd, bd) * 2.6);
-      cizgi *= mix(0.42, 0.85, clamp(uGen * 0.8 + vh + sh, 0.0, 1.0));                  // sessizken çizgiler soluk, ses açıldıkça belirgin
+      vec3 on = ro + rd * ((-0.1 - ro.z) / rd.z); vec2 bd = vec2(on.x - uGovde.x, max(0.0, abs(on.y - 0.5 * (uGovde.y + uZemin)) - 0.5 * (uGovde.y - uZemin))); cizgi *= 1.0 - 0.45 * uDolu * exp(-dot(bd, bd) * 5.0);
+      { vec2 kd = (on.xy - vec2(uYer.x, mix(uYer.y, uZemin, 0.25))) * vec2(1.0, 0.85); float yakin = exp(-dot(kd, kd) * mix(1.7, 1.05, clamp(uGen + 0.25 * uVurus, 0.0, 1.0))); cizgi *= min(1.0, 1.25 * yakin + 1.6 * kh) * (1.0 - tavan); }   // şeritler yalnız kişinin (ve arkadaki nesnelerin) çevresinde belirir; ses açıldıkça alan genişler
+      cizgi *= mix(0.55, 1.0, clamp(uGen * 0.8 + vh + sh, 0.0, 1.0));                  // sessizken çizgiler soluk, ses açıldıkça belirgin
       { vec2 e2 = gl_FragCoord.xy / uEkr; cizgi *= 1.0 - 0.88 * uEvde * max(smoothstep(0.38, 0.27, e2.x), smoothstep(0.62, 0.70, e2.x) * smoothstep(0.30, 0.20, e2.y)); }   // ana ekranda yazının arkası sakin
       // köşe ve temas gölgeleri
       float ao = 1.0; if (yuz != 0) ao *= 1.0 - 0.09 * exp(-(OX - abs(p.x)) * 3.2); if (yuz != 1) { ao *= 1.0 - 0.10 * exp(-(p.y - uZemin) * 3.0); ao *= 1.0 - 0.10 * exp(-(OT - p.y) * 3.0); } if (yuz != 2) ao *= 1.0 - 0.10 * exp(-(p.z - OA) * 2.4);
       vec2 ay = (p.xz - vec2(uGovde.x, -0.06)) * vec2(1.0, 1.5); float golge = zemin * uGovde.z * (0.42 * exp(-dot(ay, ay) * 9.0) + 0.20 * exp(-dot(ay, ay) * 1.7));
-      // ışıklı tavandan gelen yumuşak ışık
-      float yuk = (p.y - uZemin) / (OT - uZemin), isik = yuz == 1 ? 0.93 : mix(0.86, 0.95, smoothstep(0.0, 1.0, yuk)); if (yuz == 0) isik *= p.x < 0.0 ? 0.95 : 0.90;
+      ao = 1.0;
+      // her yüzey aynı ışıkta: köşe ve ufuk çizgisi görünmez
+      float yuk = (p.y - uZemin) / (OT - uZemin), isik = 0.94;
       isik *= 1.0 + clamp(dot(kg, vec2(0.095, -0.12)), -0.22, 0.10) * uKabG + 0.02 * kh; isik *= ao * (1.0 - golge) * (1.0 + 0.22 * clamp(dot(F, vec3(0.35, 0.6, 0.45)), -0.5, 0.5));
       vec3 kr = mix(uRenk, vec3(1.0, 0.70, 0.18), clamp(uAltin * 1.2, 0.0, 1.0));
       float nl = max(dot(n, L / d3), 0.0), boya = clamp(uGuc * nl * 0.30 / (0.50 + d3 * d3) + uAltin * 0.18, 0.0, 0.85);

@@ -68,7 +68,7 @@ Karışmayı önleyen kurallar: tutunca ilk belirgin harekete kilitlenir, yeni k
 - Ana ekran: lif karakter odada yürür ve sırası gelen hareketi kendisi yapar; kamera o hareketin yerine yaklaşır. Solda adı ve açıklaması, sağda gelip giden cam kartlar, sol alt köşede bütün hareketler durur. Düğme yoktur: kamera sayfa açılınca hazırlanır; ellerini kaldıran kişi karakterin yerini alır, balerin hareketi başlatır (yedek: Enter). J, hareket şeridini deneyim sırasında da gösterir. Yazılar tek ölçekten gelir (`--y1`…`--y4`, oran 1,5). Yazı tipi Urbanist (SIL OFL, `beden/yazi/`). Q tuşu da çıkıştır.
 - Kameranın gördüğü eller bedenden ayrı renktedir; komut ilerledikçe renk koldan yukarı tırmanır. Anlaşılan her komutta oda kısa süre şarkının rengine boyanır ve komutun kendi sesi duyulur. Ekranda halka ve çember yoktur.
 - Hız şarkı değişince normale döner.
-- Oda boş ve beyazdır; şeritleri ses, vuruş ve hızla dalgalanır.
+- Oda köşesiz, tek beyaz yüzeydir. Şeritler yalnız kişinin çevresinde belirir, uzaklaştıkça silinir; ses açıldıkça alan genişler, vuruş ve hızla dalgalanır.
 - Fujifilm bağlıysa kendiliğinden seçilir. Tuşlar: F tam ekran, K koyu/açık oda, L şerit/ızgara, D tanı.
 - `beden/?ornek=1` kamerasız örneği açar.
 - Motorlar `beden/etkilesim.js` ve `beden/hareket.js`, testleri `kaynak/testler/kure_testleri.mjs`.
