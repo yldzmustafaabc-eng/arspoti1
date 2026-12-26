@@ -18,3 +18,24 @@ export class Hareket {
     return this;
   }
 }
+// Carpi — çıkış: kollar göğsün önünde çarpı yapılıp tutulur. Kavuşturulmuş (yatay) kollar sayılmaz.
+export const CARPI = { tutMs: 1300, kayipMs: 250, gorunur: 0.3, ters: 0.15, dik: 0.22 };
+export class Carpi {
+  constructor(a = {}) { this.a = { ...CARPI, ...a }; this.sifirla(); }
+  sifirla() { this.dolma = 0; this.aday = false; this.olay = false; this._bas = null; this._son = -1e9; this._bitti = true; }
+  /** P: 33 nokta [x,y,…] (yukarı +), aynalı: sol el normalde solda; S: omuz genişliği; gor: görünürlük */
+  guncelle(P, S, gor, t) {
+    const a = this.a; this.olay = false; const X = (i) => P[i * 2], Y = (i) => P[i * 2 + 1];
+    const yon = X(11) <= X(12) ? 1 : -1, omuz = (Y(11) + Y(12)) / 2, var_ = Math.min(gor[15], gor[16]) > a.gorunur && Math.min(gor[13], gor[14]) > a.gorunur;
+    const kol = (d, b) => [X(b) - X(d), Y(b) - Y(d)], k1 = kol(13, 15), k2 = kol(14, 16), L = Math.hypot(...k1) * Math.hypot(...k2) + 1e-6, aci = Math.acos(Math.max(-1, Math.min(1, (k1[0] * k2[0] + k1[1] * k2[1]) / L))) * 57.3;
+    const carpi = var_ && (X(15) - X(16)) * yon > a.ters * S && k1[1] > a.dik * S && k2[1] > a.dik * S && aci > 45 && aci < 150 && Math.min(Y(15), Y(16)) > omuz - 1.1 * S && Math.max(Y(15), Y(16)) < omuz + 1.3 * S && kesisir(P);
+    if (carpi) { this._son = t; if (!this._bitti) this._bas ??= t; } else if (t - this._son > a.kayipMs) { this._bas = null; this._bitti = false; }
+    this.aday = t - this._son <= a.kayipMs; this.dolma = this._bas === null ? 0 : Math.min(1, (t - this._bas) / a.tutMs);
+    if (this.dolma >= 1) { this.olay = true; this._bas = null; this._bitti = true; }
+    return this;
+  }
+}
+function kesisir(P) { // iki önkol (dirsek → parmak) birbirini kesiyor mu
+  const n = (i) => [P[i * 2], P[i * 2 + 1]], a = n(13), c = n(14), u = (d, w) => [w[0] + (w[0] - d[0]) * 0.35, w[1] + (w[1] - d[1]) * 0.35], b = u(a, n(15)), d = u(c, n(16)), y = (p, q, r) => (q[0] - p[0]) * (r[1] - p[1]) - (q[1] - p[1]) * (r[0] - p[0]);
+  return y(a, b, c) * y(a, b, d) < 0 && y(c, d, a) * y(c, d, b) < 0;
+}

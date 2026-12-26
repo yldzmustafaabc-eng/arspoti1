@@ -1,6 +1,7 @@
 // Küre etkileşimi ve adım testleri: node kure_testleri.mjs
 import { Etkilesim } from '../../beden/etkilesim.js';
-import { Hareket } from '../../beden/hareket.js';
+import { Hareket, Carpi } from '../../beden/hareket.js';
+import { Nesneler } from '../../beden/nesneler.js';
 const S = 0.36, ASAGI = [0.85, -1.05], TUT = [0.7, 0];
 let hepsi = true;
 // her adım: [ms, solHedef, sagHedef]; hedef [dışa, yukarı] (× S, küre merkezine göre)
@@ -45,4 +46,17 @@ for (const fps of [12, 20, 30]) for (let tekrar = 0; tekrar < 6; tekrar++) {
 }
 function adim(ad, a, bekle, fps, mesgul = false) { const m = new Hareket(), dt = 1000 / fps, o = []; let t = 0; for (const [ms, x] of a) { const n = Math.round(ms / dt); for (let k = 1; k <= n; k++) { const X = Array.isArray(x) ? x[0] + (x[1] - x[0]) * k / n : x; m.guncelle(X * S + (Math.random() - .5) * .006, S, t += dt, mesgul); if (m.olay) o.push(m.olay); } } const ok = o.join() === bekle; hepsi &&= ok; if (!ok) console.log('FAIL', fps, ad, o.join()); }
 for (const fps of [12, 30]) { adim('dur', [[3000, 0]], '', fps); adim('sağa', [[1500, 0], [600, [0, 1.6]], [1000, 1.6]], 'sonraki', fps); adim('git gel', [[1500, 0], [600, [0, 1.6]], [1200, 1.6], [600, [1.6, 0]], [800, 0]], 'sonraki,onceki', fps); adim('uzun', [[1500, 0], [1500, [0, 4]], [900, 4]], 'sonraki', fps); adim('küre eldeyken', [[1500, 0], [600, [0, 1.6]], [900, 1.6]], '', fps, true); }
+// çıkış: çarpı. poz: [solDirsek, solEl, sagDirsek, sagEl] (× S, omuz ortasına göre)
+const POZ = { asagi: [[-.6, -.8], [-.65, -1.5], [.6, -.8], [.65, -1.5]], carpi: [[-.6, -.75], [.35, .05], [.6, -.75], [-.35, .05]], kavus: [[-.65, -.75], [.35, -.72], [.65, -.75], [-.35, -.62]], ez: [[-.9, -.4], [-.1, -.55], [.9, -.4], [.1, -.55]], kasik: [[-.6, -.75], [-.3, .05], [.6, -.75], [.3, .05]] };
+function cikis(ad, a, bekle, fps) { const m = new Carpi(), dt = 1000 / fps, gor = new Float32Array(33).fill(1); let t = 0, n = 0; for (const [ms, poz, g = 1] of a) for (let k = 0; k < ms / dt; k++) { const P = new Float32Array(66), y = (i, q) => { P[i * 2] = q[0] * S + (Math.random() - .5) * .012; P[i * 2 + 1] = q[1] * S + (Math.random() - .5) * .012; }, q = POZ[poz]; y(11, [-.5, 0]); y(12, [.5, 0]); y(13, q[0]); y(15, q[1]); y(14, q[2]); y(16, q[3]); gor[15] = gor[16] = g; m.guncelle(P, S, gor, t += dt); if (m.olay) n++; } const ok = n === bekle; hepsi &&= ok; if (!ok) console.log('FAIL', fps, ad, n); }
+for (const fps of [12, 30, 60]) { cikis('çarpı tut', [[800, 'asagi'], [1700, 'carpi'], [500, 'asagi']], 1, fps); cikis('uzun tutmak bir kez', [[800, 'asagi'], [5000, 'carpi'], [500, 'asagi']], 1, fps); cikis('kısa çarpı', [[800, 'asagi'], [800, 'carpi'], [900, 'asagi']], 0, fps); cikis('kavuşturma', [[800, 'asagi'], [4000, 'kavus']], 0, fps); cikis('küreyi ezme', [[800, 'asagi'], [4000, 'ez']], 0, fps); cikis('eller önde', [[800, 'asagi'], [4000, 'kasik']], 0, fps); cikis('el bir an kaybolur', [[800, 'asagi'], [600, 'carpi'], [150, 'carpi', .1], [900, 'carpi']], 1, fps); }
+// nesneler
+{ const lm = (o = {}) => { const L = Array.from({ length: 33 }, () => ({ x: .5, y: .2, visibility: 1 })), q = (i, x, y) => { L[i].x = x; L[i].y = y; }; q(11, .55, .3); q(12, .45, .3); for (const i of [15, 17, 19]) q(i, .6, .55); for (const i of [16, 18, 20]) q(i, .4, .55); q(23, .53, .55); q(24, .47, .55); q(25, .53, o.otur ? .6 : .74); q(26, .47, o.otur ? .6 : .74); q(27, .53, .93); q(28, .47, .93); return L; };
+  const kut = (ad, k) => { const m = new Uint8Array(160 * 90); for (let j = k[1] * 90 | 0; j < k[3] * 90; j++) for (let i = k[0] * 160 | 0; i < k[2] * 160; i++) m[j * 160 + i] = 255; return { ad, k, m }; }, sina = (ad, k) => { hepsi &&= k; if (!k) console.log('FAIL nesne', ad); };
+  const kos2 = (g, L, n = 4) => { const N = new Nesneler(); for (let i = 0; i < n; i++) N.isle(g(), 160, 90, L, 16 / 9, true, i * 500); return N; };
+  sina('uzaktaki sandalye duvarda', (() => { const N = kos2(() => [kut('chair', [.75, .5, .9, .95])], lm()); return N.duran.length === 1 && !N.bagli.length; })());
+  sina('eldeki şişe bedende', kos2(() => [kut('bottle', [.6, .45, .64, .6])], lm()).bagli.length === 1); sina('uzaktaki şişe duvarda', kos2(() => [kut('bottle', [.85, .45, .89, .6])], lm()).duran.length === 1);
+  sina('oturulan sandalye bedende', kos2(() => [kut('chair', [.4, .4, .6, .95])], lm({ otur: 1 })).bagli.length === 1); sina('arkasındaki sandalye bedende değil', !kos2(() => [kut('chair', [.4, .4, .6, .95])], lm()).bagli.length);
+  sina('ele değen masa bedende değil', !kos2(() => [kut('dining table', [.55, .5, .9, .9])], lm()).bagli.length);
+  const N = kos2(() => [kut('bottle', [.6, .45, .64, .6])], lm()); for (let i = 4; i < 9; i++) N.isle([kut('bottle', [.85, .7, .89, .85])], 160, 90, lm(), 16 / 9, true, i * 500); sina('bırakılınca ayrılır', !N.bagli.length); for (let i = 9; i < 24; i++) N.isle([], 160, 90, lm(), 16 / 9, true, i * 500); sina('kaldırılınca unutulur', !N.liste.length); }
 console.log(hepsi ? 'TÜM TESTLER GEÇTİ' : 'BAZI TESTLER BAŞARISIZ'); process.exit(hepsi ? 0 : 1);

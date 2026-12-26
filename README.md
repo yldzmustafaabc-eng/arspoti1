@@ -57,10 +57,13 @@ Bilgisayara bağlı kamera kişiyi görür, beden ince liflerden bir figüre dö
 | Tek elle üstünden yavaşça bastır | Yassılır | ×0,5 yavaşlar |
 | İki yarıyı (ya da yassı küreyi) sıkıştır | Tek küre olur | Normal hız |
 | Yana adım (eller boşken) | Yandaki küre öne gelir | Şarkı değişir |
+| Kollarını göğsünde çarpı yapıp yaklaşık 1,3 sn tut | Küre geri çekilir, renk kollara tırmanır | Ana ekrana dönülür, kamera kapanır |
 
 Karışmayı önleyen kurallar: tutunca ilk belirgin harekete kilitlenir, yeni komut için önce küre bırakılır, geri dönüşsüz komutlar küre dolarak gerçekleşir. El yaklaşınca küre ele doğru esner, üstünden geçince iz kalır.
 
-- Kameranın görmediği bacak ve kollar tamamlanır; bacaklar gövdeyi izleyip adım atar.
+- Kadraja giren diz ve ayaklar kişinin gerçek hareketidir; yalnız görünmeyen kısım tamamlanır. Yere basan ayak şeritleri iter.
+- Arkada duran nesneler (sandalye, masa, bitki…) duvarda kabarır ve şeritleri büker. Ele alınan ya da üstüne oturulan nesne liften olup bedene katılır (`beden/nesne.js`, `beden/nesneler.js`). N tuşu nesneleri kapatır.
+- Ana ekranda hareketleri küre kendisi gösterir. Yazı tipi Urbanist (SIL OFL, `beden/yazi/`). Q tuşu da çıkıştır.
 - Kameranın gördüğü eller bedenden ayrı renktedir; komut ilerledikçe renk koldan yukarı tırmanır. Anlaşılan her komutta oda kısa süre şarkının rengine boyanır ve komutun kendi sesi duyulur. Ekranda halka ve çember yoktur.
 - Hız şarkı değişince normale döner.
 - Oda boş ve beyazdır; şeritleri ses, vuruş ve hızla dalgalanır.

@@ -31,7 +31,7 @@ self.onmessage = async (e) => {
           if (a[(y * c.height | 0) * c.width + (x * c.width | 0)] < 0.5) continue; if (d.kisi && d.kisi.m[(y * d.kisi.h | 0) * d.kisi.w + (x * d.kisi.w | 0)] > 0.5) continue;
           if (iceride) { m[j * MW + i] = 255; ic++; } else dis++;
         }
-        r.close && r.close(); const dolu = ic / Math.max(1, kutu), puan = dolu < 0.06 ? 0 : dolu * (ic / (ic + dis)); if (puan > enPuan) { enPuan = puan; en = m; } if (puan > 0.35) break;
+        r.close && r.close(); const dolu = ic / Math.max(1, kutu), puan = dolu < 0.06 || ic / (ic + dis) < 0.6 ? 0 : dolu * (ic / (ic + dis)); if (puan > enPuan) { enPuan = puan; en = m; } if (puan > 0.35) break;
       }
       if (en) { liste.push({ ...n, m: en }); aktar.push(en.buffer); }
     }
