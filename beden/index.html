@@ -29,6 +29,7 @@
   #basla { min-height: 60px; padding: 0 40px; border: 0; border-radius: 4px; background: var(--murekkep); color: var(--kagit); font-size: 21px; font-weight: 600; cursor: pointer; }
   #basla:disabled { background: #b9b3bd; color: var(--murekkep); cursor: default; }
   #ornek { min-height: 44px; padding: 0; border: 0; background: none; font-size: 18px; font-weight: 600; text-decoration: underline; text-underline-offset: 5px; text-decoration-thickness: 1.5px; cursor: pointer; }
+  #giris #isaret { display: none; margin-top: 14px; } body.izliyor #giris #isaret { display: block; }
   #hata { color: var(--hata); font-weight: 600; max-width: 44ch; } #hata:not(:empty) { margin-top: 16px; }
   @media (max-aspect-ratio: 1/1) { #giris { inset: auto 0 0 0; width: auto; height: 64%; } body.oynuyor #giris { transform: translateY(101%); } h1 { font-size: clamp(52px, 9vh, 96px); } }
   @media (prefers-reduced-motion: reduce) { #giris, body.oynuyor #giris { transition: none; } }
@@ -51,8 +52,7 @@
   <ul id="hareketler">
     <li><button aria-pressed="true">Sıkıştır ya da çek <span>Ses</span></button></li>
     <li><button aria-pressed="false">Ez, sonra aç <span>Dur, devam et</span></button></li>
-    <li><button aria-pressed="false">Başının üstüne kaldır <span>Favoriye ekle</span></button></li>
-    <li><button aria-pressed="false">Yere indir <span>Favoriden çıkar</span></button></li>
+    <li><button aria-pressed="false">Başının üstüne kaldır <span>Favoriye ekle, çıkar</span></button></li>
     <li><button aria-pressed="false">Tek elle ortadan kes <span>İki kat hız</span></button></li>
     <li><button aria-pressed="false">Üstünden yavaşça bastır <span>Yarı hız</span></button></li>
     <li><button aria-pressed="false">Yana adım at <span>Başka şarkı</span></button></li>
@@ -62,6 +62,7 @@
     <button id="basla" disabled>Hazırlanıyor</button>
     <button id="ornek">Örneği izle</button>
   </div>
+  <p id="isaret">Ya da ellerini başının üstünde birleştir.</p>
   <div id="hata" role="alert"></div>
 </main>
 <div id="cubuk">

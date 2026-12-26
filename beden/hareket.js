@@ -39,3 +39,18 @@ function kesisir(P) { // iki önkol (dirsek → parmak) birbirini kesiyor mu
   const n = (i) => [P[i * 2], P[i * 2 + 1]], a = n(13), c = n(14), u = (d, w) => [w[0] + (w[0] - d[0]) * 0.35, w[1] + (w[1] - d[1]) * 0.35], b = u(a, n(15)), d = u(c, n(16)), y = (p, q, r) => (q[0] - p[0]) * (r[1] - p[1]) - (q[1] - p[1]) * (r[0] - p[0]);
   return y(a, b, c) * y(a, b, d) < 0 && y(c, d, a) * y(c, d, b) < 0;
 }
+// Kalp — başlatma: iki el başın üstünde birleşir, dirsekler dışa açık kalır (balerin duruşu). Yalnız ana ekranda dinlenir.
+export const KALP = { tutMs: 1100, kayipMs: 300, yukari: 0.5, yakin: 0.75, dirsek: 0.75 };
+export class Kalp {
+  constructor(a = {}) { this.a = { ...KALP, ...a }; this.sifirla(); }
+  sifirla() { this.dolma = 0; this.aday = false; this.olay = false; this._bas = null; this._son = -1e9; this._bitti = true; }
+  guncelle(P, S, gor, t) {
+    const a = this.a; this.olay = false; const X = (i) => P[i * 2], Y = (i) => P[i * 2 + 1], o = (f, l) => l.reduce((n, i) => n + f(i), 0) / l.length, L = [15, 17, 19], R = [16, 18, 20];
+    const lx = o(X, L), ly = o(Y, L), rx = o(X, R), ry = o(Y, R), uc = Math.min(Math.hypot(X(19) - X(20), Y(19) - Y(20)), Math.hypot(lx - rx, ly - ry)), omuz = (Y(11) + Y(12)) / 2;
+    const kalp = Math.min(gor[13], gor[14]) > 0.4 && Math.min(gor[11], gor[12]) > 0.4 && Math.min(ly, ry) > Y(0) + a.yukari * S && uc < a.yakin * S && Math.abs(X(13) - X(14)) > a.dirsek * S && Math.abs(X(13) - X(14)) > Math.abs(lx - rx) + 0.35 * S && Math.min(Y(13), Y(14)) > omuz - 0.05 * S && Math.abs((lx + rx) / 2 - X(0)) < 0.6 * S;
+    if (kalp) { this._son = t; if (!this._bitti) this._bas ??= t; } else if (t - this._son > a.kayipMs) { this._bas = null; this._bitti = false; }
+    this.aday = t - this._son <= a.kayipMs; this.dolma = this._bas === null ? 0 : Math.min(1, (t - this._bas) / a.tutMs);
+    if (this.dolma >= 1) { this.olay = true; this._bas = null; this._bitti = true; }
+    return this;
+  }
+}

@@ -52,12 +52,13 @@ Bilgisayara bağlı kamera kişiyi görür, beden ince liflerden bir figüre dö
 | Tamamen ez | Küçük, sönük taşa döner | Durur |
 | Taşı tutup aç | Işık patlar | Kaldığı yerden başlar |
 | Başının üstüne kaldır | Altın taç yaprakları açılır | Favoriye eklenir |
-| Tutup yere doğru indir | Yapraklar dökülür | Favoriden çıkar |
+| Favorideyken yeniden başının üstüne kaldır | Yapraklar yukarıdan dökülür | Favoriden çıkar |
 | Tek elle yukarıdan aşağı hızla kes | İkiye bölünür, yarılar döner | ×2 hızlanır |
 | Tek elle üstünden yavaşça bastır | Yassılır | ×0,5 yavaşlar |
 | İki yarıyı (ya da yassı küreyi) sıkıştır | Tek küre olur | Normal hız |
 | Yana adım (eller boşken) | Yandaki küre öne gelir | Şarkı değişir |
-| Kollarını göğsünde çarpı yapıp yaklaşık 1,3 sn tut | Küre geri çekilir, renk kollara tırmanır | Ana ekrana dönülür, kamera kapanır |
+| Kollarını göğsünde çarpı yapıp yaklaşık 1,3 sn tut | Küre geri çekilir, renk kollara tırmanır | Ana ekrana dönülür, kamera açık bekler |
+| Ana ekranda ellerini başının üstünde birleştirip yaklaşık 1 sn tut | Renk kollara tırmanır, panel açılır | Başlar |
 
 Karışmayı önleyen kurallar: tutunca ilk belirgin harekete kilitlenir, yeni komut için önce küre bırakılır, geri dönüşsüz komutlar küre dolarak gerçekleşir. El yaklaşınca küre ele doğru esner, üstünden geçince iz kalır.
 

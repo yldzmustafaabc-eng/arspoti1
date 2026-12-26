@@ -3,9 +3,9 @@
 // Üç kural: 1) tutunca ilk belirgin hareket türüne kilitlenir, 2) yeni komut için önce küre bırakılır, 3) geri dönüşsüz komutlar dolarak gerçekleşir.
 export const AYAR = {
   yaricap: 0.6, dikeyPay: 1.15, yakinMin: 0.45, yakinMax: 2.0, tutmaMs: 220, gorunur: 0.45, kayipMs: 400, bosMs: 250,
-  sesEsik: 0.2, kaldirEsik: 0.42, indirEsik: 0.32,   // kilitlenme eşikleri (× S)
+  sesEsik: 0.2, kaldirEsik: 0.42,   // kilitlenme eşikleri (× S)
   ez: 0.5, cekBoy: 1.1, dolMs: 420,                  // eller bu kadar yaklaşınca küre ezilir
-  kaldirBoy: 1.15, indirBoy: 0.95, acBoy: 0.55, birlesBoy: 0.45,
+  kaldirBoy: 0.95, acBoy: 0.55, birlesBoy: 0.45,
   kesMs: 520, basMs: 700,                            // hızlı geçiş keser, yavaş iniş bastırır
 };
 const sinir = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -20,7 +20,8 @@ export class Etkilesim {
     const a = this.a, R = a.yaricap * S, dt = Math.min(0.1, Math.max(0.001, (t - this._t) / 1000)); this._t = t; this.olay = null; this.tekEl = false; this.hazirEl[0] = this.hazirEl[1] = false; // hazirEl: el kürenin üstünde, kesmeye/bastırmaya hazır
     const gorunen = eller && eller.sol.g > a.gorunur && eller.sag.g > a.gorunur;
     let sol, sag; if (eller) { sol = eller.sol; sag = eller.sag; if (gorunen && sol.x > sag.x) [sol, sag] = [sag, sol]; }
-    if (this.tutuyor) { if (gorunen) { this._gor = t; this._tutarken(sol, sag, S, R, t, dt, d); } else if (t - this._gor > a.kayipMs) this._birak(t); return this; }
+    if (this.tutuyor) { if (gorunen) { this._gor = t; this._tutarken(sol, sag, S, R, t, dt, d); } else if (this.mod === 'kaldir' && this._B > 0.5 && t - this._gor < 1300) { this.dolma = Math.min(1, this.dolma + dt * 1000 / a.dolMs); if (this.dolma >= 1) { this.olay = d.fav ? 'birak' : 'favori'; this.mod = 'bitti'; this.dolma = 0; this._tepe = this._B; } } // eller kadrajın üstüne çıktı: kaldırma sürüyor
+      else if (t - this._gor > a.kayipMs) this._birak(t); return this; }
     this.dolma = Math.max(0, this.dolma - dt * 5); this.mod = null; this.yakinlik = 0;
     if (gorunen) this._tutmayaCalis(sol, sag, C, S, R, t, d); else { this._aday = null; this._bosla(t, true); }
     if (!this.tutuyor && eller) this._tekEller([eller.sol, eller.sag], C, S, R, t, dt, d); else if (!eller) { this._tek = [{}, {}]; this.bas = Math.max(0, this.bas - dt * 4); }
@@ -32,34 +33,40 @@ export class Etkilesim {
     const dv = this._yo && t > this._yo.t ? Math.abs(oy - this._yo.y) / S / ((t - this._yo.t) / 1000) : 0; this._yo = { y: oy, t }; this._dv = this._dv * 0.6 + dv * 0.4;
     const el = (e, y) => { const dx = (e.x - C.x) * y / R, dy = Math.abs(e.y - C.y) / R; return { dx, dy, tamam: dx > (d.durdu ? 0.2 : a.yakinMin) && dx < a.yakinMax && dy < a.dikeyPay }; }, l = el(sol, -1), r = el(sag, 1);
     const uz = (e) => sinir(1 - Math.hypot(Math.max(0, Math.abs(e.dx) - 1), Math.max(0, e.dy - 0.5)) / 1.4, 0, 1); this.yakinlik = this._hazir ? Math.min(uz(l), uz(r)) : 0;
-    const kutuda = l.tamam && r.tamam; this._bosla(t, !kutuda);
+    const kutuda = l.tamam && r.tamam;
+    if (kutuda) { this._kutu ??= t; this._kutuSon = t; }
+    else if (this._kutu != null) { // durmadan, tek harekette alıp kaldırma da sayılır
+      if (this._hazir && !d.durdu && this._kutuSon - this._kutu >= 80 && t - this._kutuSon < 450 && oy > C.y + 0.72 * S && aralik < 2.6 * S) { this._kutu = null; this.tutuyor = true; this.mod = 'kaldir'; this._aday = null; this._gor = t; this.dolma = 0; this._ref = { d: aralik, y: C.y, ses: this.ses }; this._g = []; this._tepe = 0; this._B = 0; this.bas = 0; this._tek = [{}, {}]; this.olay = 'tuttu'; return; }
+      if (t - this._kutuSon > 450) this._kutu = null;
+    }
+    this._bosla(t, !kutuda);
     if (!kutuda || !this._hazir || this._dv > 1.4) { this._aday = null; return; }
     this._aday ??= t;
     if (t - this._aday >= a.tutmaMs) { this.tutuyor = true; this.mod = null; this._aday = null; this._gor = t; this.dolma = 0; this._ref = { d: aralik, y: oy, ses: this.ses }; this._g = []; this._tepe = 0; this.bas = 0; this._tek = [{}, {}]; this.olay = 'tuttu'; }
   }
   _tutarken(sol, sag, S, R, t, dt, d) {
-    const a = this.a, ref = this._ref, aralik = Math.hypot(sag.x - sol.x, sag.y - sol.y), oy = (sol.y + sag.y) / 2, A = (aralik - ref.d) / S, B = (oy - ref.y) / S; this.aralik = aralik; this.yakinlik = 1;
+    const a = this.a, ref = this._ref, aralik = Math.hypot(sag.x - sol.x, sag.y - sol.y), oy = (sol.y + sag.y) / 2, A = (aralik - ref.d) / S, B = (oy - ref.y) / S; this._B = B; this.aralik = aralik; this.yakinlik = 1;
     const g = this._g; g.push({ t, y: oy, ses: this.ses }); while (g.length > 2 && t - g[0].t > 600) g.shift(); let es = g[0]; for (const k of g) if (t - k.t >= 120) es = k;
     const inis = (es.y - oy) / S / Math.max(0.05, (t - es.t) / 1000);
     const dol = (kosul, tur, ms = a.dolMs) => { this.dolTur = tur; this.dolma = sinir(this.dolma + (kosul ? dt * 1000 / ms : -dt * 4), 0, 1); return this.dolma >= 1; };
     const bitir = (olay) => { this.olay = olay; this.mod = 'bitti'; this._tepe = B; this.dolma = 0; };
 
     if (this.mod === null) {
-      const p = Math.abs(A) / a.sesEsik, q = d.durdu ? 0 : B > 0 ? B / a.kaldirEsik : d.fav && inis < 1.8 && A < 0.35 ? -B / a.indirEsik : 0;
+      const p = Math.abs(A) / a.sesEsik, q = d.durdu ? 0 : B > 0 ? B / a.kaldirEsik : 0;
       if (d.durdu) { if (A > 0.12) this.mod = 'ac'; }
-      else if (Math.max(p, q) >= 1) { this.mod = p >= q ? (A < 0 && d.hiz !== 1 ? 'birles' : 'ses') : B > 0 ? 'kaldir' : 'indir'; if (this.mod === 'ses') this._ses = { d: aralik, ses: this.ses }; }
+      else if (Math.max(p, q) >= 1) { this.mod = p >= q ? (A < 0 && d.hiz !== 1 ? 'birles' : 'ses') : 'kaldir'; if (this.mod === 'ses') this._ses = { d: aralik, ses: this.ses }; }
     }
+    // yukarı kaldırma her zaman kazanır: eller kalkarken açılıp kapanabilir, ses eski yerine döner
+    if ((this.mod === 'ses' || this.mod === 'birles') && !d.durdu && B > 0.5) { this.mod = 'kaldir'; this.dolma = 0; this.ses = ref.ses; }
     // bırakma: kollar aşağı bırakıldı
-    if (this.mod === 'indir') { if (A > 0.6 || B < -2.3) return this._birak(t); }
-    else if (B < -0.55 || (this.mod === 'bitti' && B < this._tepe - 0.5)) return this._birak(t);
+    if (B < -0.55 || (this.mod === 'bitti' && B < this._tepe - 0.5)) return this._birak(t);
 
     if (this.mod === 'ses') {
       if (inis < 0.9 && B > -0.35) { const s = this._ses; this.ses = aralik < s.d ? s.ses * sinir((aralik - a.ez * S) / Math.max(0.1 * S, s.d - a.ez * S), 0, 1) : s.ses + (1 - s.ses) * sinir((aralik - s.d) / (a.cekBoy * S), 0, 1); }
       if (dol(aralik < a.ez * S, 'dur')) { this.ses = Math.max(0.4, ref.ses); bitir('dur'); }
     } else if (this.mod === 'birles') { this.dolTur = 'birles'; this.dolma = sinir(-A / a.birlesBoy, 0, 1); if (this.dolma >= 1) bitir('birles'); }
     else if (this.mod === 'ac') { this.dolTur = 'basla'; this.dolma = sinir(A / a.acBoy, 0, 1); if (this.dolma >= 1) bitir('basla'); }
-    else if (this.mod === 'kaldir') { if (dol(B > a.kaldirBoy, 'favori')) bitir('favori'); else if (B < 0.12) { this.mod = null; this.dolma = 0; } }
-    else if (this.mod === 'indir') { if (dol(B < -a.indirBoy && A < 0.35, 'birak')) bitir('birak'); else if (B > -0.1) { this.mod = null; this.dolma = 0; } }
+    else if (this.mod === 'kaldir') { if (dol(B > a.kaldirBoy, d.fav ? 'birak' : 'favori', 360)) bitir(d.fav ? 'birak' : 'favori'); else if (B < 0.12) { this.mod = null; this.dolma = 0; } }
   }
   _birak(t) {
     if (this.mod === 'ses') { const s = this._g[this._g.length - 1].t; let k = this._g[0]; for (const x of this._g) if (s - x.t >= 350) k = x; this.ses = k.ses; } // eller inerken oluşan kaymayı geri al

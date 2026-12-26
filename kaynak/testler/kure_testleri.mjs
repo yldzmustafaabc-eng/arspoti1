@@ -1,6 +1,6 @@
 // Küre etkileşimi ve adım testleri: node kure_testleri.mjs
 import { Etkilesim } from '../../beden/etkilesim.js';
-import { Hareket, Carpi } from '../../beden/hareket.js';
+import { Hareket, Carpi, Kalp } from '../../beden/hareket.js';
 import { Nesneler } from '../../beden/nesneler.js';
 const S = 0.36, ASAGI = [0.85, -1.05], TUT = [0.7, 0];
 let hepsi = true;
@@ -27,7 +27,11 @@ for (const fps of [12, 20, 30]) for (let tekrar = 0; tekrar < 6; tekrar++) {
   k('dur, sonra aç: başla', [...tut, iki(900, .15, 0), iki(700, .15, 0), ...birak, [700, [.4, 0], [.4, 0]], [500, [.4, 0], [.4, 0]], iki(800, .95, 0), ...birak], es('dur,basla'));
   k('kaldır: favori, ses değişmez', [...tut, iki(900, .7, 1.5), iki(700, .7, 1.5), iki(700, .7, .1), ...birak], (o, m) => o === 'favori' && Math.abs(m.ses - .5) < .04);
   k('kaldırıp yarıda vazgeç', [...tut, iki(500, .7, .8), iki(500, .7, 0), ...birak], es(''));
-  k('indir: favoriden çıkar', [...tut, iki(1300, .6, -1.25), iki(800, .6, -1.25), ...birak], es('birak'), { fav: true });
+  k('favoriyken kaldır: çıkarır', [...tut, iki(900, .7, 1.5), iki(700, .7, 1.5), ...birak], es('birak'), { fav: true });
+  k('kaldırırken eller kapanır', [...tut, iki(500, .4, .3), iki(500, .25, 1.4), iki(700, .25, 1.4), ...birak], (o, m) => o === 'favori' && Math.abs(m.ses - .5) < .04);
+  k('kaldırırken eller açılır', [...tut, iki(500, 1.05, .3), iki(500, 1.2, 1.4), iki(700, 1.2, 1.4), ...birak], (o, m) => o === 'favori' && Math.abs(m.ses - .5) < .04);
+  k('durmadan alıp kaldır', [iki(500, .7, 0), iki(500, .7, 1.5), iki(700, .7, 1.5), iki(600, 1.7, 0), ...birak], es('favori'));
+  k('kaldırınca eller kadrajdan çıkar', [...tut, iki(500, .7, .8), [700, [.7, 1.5], [.7, 1.5], .1], ...birak], es('favori'));
   k('favoriyken normal bırakma çıkarmaz', [...tut, ...birak], es(''), { fav: true });
   k('kes: sağ el', [[600, ASAGI, [.9, 1.2]], [400, ASAGI, [.05, 1.4]], [200, ASAGI, [.05, 1.4]], [260, ASAGI, [.05, -1]], [500, ASAGI, ASAGI]], es('kes'));
   k('kes: sol el', [[600, [.9, 1.2], ASAGI], [400, [0, 1.4], ASAGI], [200, [0, 1.4], ASAGI], [260, [0, -1], ASAGI], [500, ASAGI, ASAGI]], es('kes'));
@@ -39,7 +43,7 @@ for (const fps of [12, 20, 30]) for (let tekrar = 0; tekrar < 6; tekrar++) {
   k('bastırıp devam etmek kesmez', [[600, ASAGI, [.9, 1.2]], [400, ASAGI, [.05, 1.1]], [1900, ASAGI, [.05, -1]], [500, ASAGI, ASAGI]], es('bastir'));
   k('yandan kol indirmek bir şey yapmaz', [[600, ASAGI, [1.1, 1.3]], [400, ASAGI, [1.1, 1.3]], [400, ASAGI, ASAGI], [500, ASAGI, ASAGI]], es(''));
   k('elini aşağıdan yukarı kaldırmak kesmez', [[500, ASAGI, [.1, -1.1]], [300, ASAGI, [.1, 1.3]], [400, ASAGI, [1.2, 1.2]], [500, ASAGI, ASAGI]], es(''));
-  k('iki kolu birden indirmek kesmez', [[600, [.3, 1.6], [.3, 1.6]], [500, [.3, 1.6], [.3, 1.6]], [350, ASAGI, ASAGI], [500, ASAGI, ASAGI]], es(''));
+  k('iki kolu birden indirmek kesmez', [[400, [1.8, 0], [1.8, 0]], [400, [.3, 1.6], [.3, 1.6]], [500, [.3, 1.6], [.3, 1.6]], [350, ASAGI, ASAGI], [500, ASAGI, ASAGI]], es(''));
   k('bölünmüşken birleştir', [...tut, iki(700, .42, 0), iki(300, .42, 0), ...birak], (o, m) => o === 'birles' && Math.abs(m.ses - .5) < .04, { hiz: 2 });
   k('bölünmüşken ses açılır', [...tut, iki(800, 1.25, 0), ...birak], (o, m) => o === '' && m.ses > .7, { hiz: 2 });
   k('bırakmadan ikinci komut yok', [...tut, iki(900, .7, 1.5), iki(700, .7, 1.5), iki(300, 1.3, 1.5), iki(300, .15, 1.5), iki(700, .15, 1.5), ...birak], es('favori'));
@@ -50,6 +54,9 @@ for (const fps of [12, 30]) { adim('dur', [[3000, 0]], '', fps); adim('sağa', [
 const POZ = { asagi: [[-.6, -.8], [-.65, -1.5], [.6, -.8], [.65, -1.5]], carpi: [[-.6, -.75], [.35, .05], [.6, -.75], [-.35, .05]], kavus: [[-.65, -.75], [.35, -.72], [.65, -.75], [-.35, -.62]], ez: [[-.9, -.4], [-.1, -.55], [.9, -.4], [.1, -.55]], kasik: [[-.6, -.75], [-.3, .05], [.6, -.75], [.3, .05]] };
 function cikis(ad, a, bekle, fps) { const m = new Carpi(), dt = 1000 / fps, gor = new Float32Array(33).fill(1); let t = 0, n = 0; for (const [ms, poz, g = 1] of a) for (let k = 0; k < ms / dt; k++) { const P = new Float32Array(66), y = (i, q) => { P[i * 2] = q[0] * S + (Math.random() - .5) * .012; P[i * 2 + 1] = q[1] * S + (Math.random() - .5) * .012; }, q = POZ[poz]; y(11, [-.5, 0]); y(12, [.5, 0]); y(13, q[0]); y(15, q[1]); y(14, q[2]); y(16, q[3]); gor[15] = gor[16] = g; m.guncelle(P, S, gor, t += dt); if (m.olay) n++; } const ok = n === bekle; hepsi &&= ok; if (!ok) console.log('FAIL', fps, ad, n); }
 for (const fps of [12, 30, 60]) { cikis('çarpı tut', [[800, 'asagi'], [1700, 'carpi'], [500, 'asagi']], 1, fps); cikis('uzun tutmak bir kez', [[800, 'asagi'], [5000, 'carpi'], [500, 'asagi']], 1, fps); cikis('kısa çarpı', [[800, 'asagi'], [800, 'carpi'], [900, 'asagi']], 0, fps); cikis('kavuşturma', [[800, 'asagi'], [4000, 'kavus']], 0, fps); cikis('küreyi ezme', [[800, 'asagi'], [4000, 'ez']], 0, fps); cikis('eller önde', [[800, 'asagi'], [4000, 'kasik']], 0, fps); cikis('el bir an kaybolur', [[800, 'asagi'], [600, 'carpi'], [150, 'carpi', .1], [900, 'carpi']], 1, fps); }
+{ const D = { asagi: POZ.asagi, kalp: [[-.75, .55], [-.2, 1.45], [.75, .55], [.2, 1.45]], yukari: [[-.5, .75], [-.55, 1.6], [.5, .75], [.55, 1.6]], sac: [[-.8, .3], [-.25, .85], [.8, .3], [.25, .85]], dua: [[-.35, -.7], [-.05, -.2], [.35, -.7], [.05, -.2]] };
+  const bak = (ad, a, bekle, fps) => { const m = new Kalp(), dt = 1000 / fps, gor = new Float32Array(33).fill(1); let t = 0, n = 0; for (const [ms, z] of a) for (let k = 0; k < ms / dt; k++) { const P = new Float32Array(66), y = (i, q) => { P[i * 2] = q[0] * S + (Math.random() - .5) * .012; P[i * 2 + 1] = q[1] * S + (Math.random() - .5) * .012; }, q = D[z]; y(0, [0, .62]); y(11, [-.5, 0]); y(12, [.5, 0]); y(13, q[0]); y(14, q[2]); for (const i of [15, 17, 19]) y(i, q[1]); for (const i of [16, 18, 20]) y(i, q[3]); m.guncelle(P, S, gor, t += dt); if (m.olay) n++; } const ok = n === bekle; hepsi &&= ok; if (!ok) console.log('FAIL kalp', fps, ad, n); };
+  for (const fps of [12, 30, 60]) { bak('kalp', [[800, 'asagi'], [1600, 'kalp'], [500, 'asagi']], 1, fps); bak('uzun', [[800, 'asagi'], [5000, 'kalp']], 1, fps); bak('kısa', [[800, 'asagi'], [600, 'kalp'], [900, 'asagi']], 0, fps); for (const z of ['yukari', 'sac', 'dua']) bak(z, [[800, 'asagi'], [4000, z]], 0, fps); } }
 // nesneler
 { const lm = (o = {}) => { const L = Array.from({ length: 33 }, () => ({ x: .5, y: .2, visibility: 1 })), q = (i, x, y) => { L[i].x = x; L[i].y = y; }; q(11, .55, .3); q(12, .45, .3); for (const i of [15, 17, 19]) q(i, .6, .55); for (const i of [16, 18, 20]) q(i, .4, .55); q(23, .53, .55); q(24, .47, .55); q(25, .53, o.otur ? .6 : .74); q(26, .47, o.otur ? .6 : .74); q(27, .53, .93); q(28, .47, .93); return L; };
   const kut = (ad, k) => { const m = new Uint8Array(160 * 90); for (let j = k[1] * 90 | 0; j < k[3] * 90; j++) for (let i = k[0] * 160 | 0; i < k[2] * 160; i++) m[j * 160 + i] = 255; return { ad, k, m }; }, sina = (ad, k) => { hepsi &&= k; if (!k) console.log('FAIL nesne', ad); };
