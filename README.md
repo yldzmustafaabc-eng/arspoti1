@@ -44,23 +44,27 @@ Her jestte telefon kısa bir titreşim verir.
 
 ## Küre (tüm vücut)
 
-Bilgisayara bağlı bir kamera tüm bedeni görür, beden ince liflere dönüşür: her lif bedenin bir noktasının geçmişidir, dururken gövdeye sarılır, hareket edince geride uzar. Ortam, zeminden duvara kesintisiz uzanan ince şeritleriyle boş, beyaz bir odadır. Kişi kameraya ne kadar uzakta olursa olsun odada aynı boyda ve zeminin üstünde görünür. Çizgiler ses kısıkken dümdüzdür; ses ve ritim arttıkça bükülür, kabarır ve hızlanır, her vuruşta küreden yayılan halka geçtiği çizgileri şarkının rengine boyar. Ortadaki 3D küre iki elle tutulur: sıkıştırınca içe çöker ve ses kısılır, dışa çekince esner ve ses açılır. Kollar indirilince küre bırakılır, ses kaldığı yerde kalır.
+Bilgisayara bağlı kamera kişiyi görür, beden ince liflerden bir figüre dönüşür. Önündeki 3D küre arayüzün kendisidir: **kürenin biçimi komutun anlamıdır.** Ekranda yazı ve ikon yoktur.
 
-| Hareket | İşlev | Görünen karşılığı |
+| Hareket | Form | Anlamı |
 |---|---|---|
-| Küreyi sıkıştır / çek | Ses kısılır / açılır | Küre içe çöker / esner |
-| Yana adım | Sonraki / önceki şarkı | Lifler yana savrulup yeni şarkının rengine boyanır, yandaki küre ortaya gelir |
-| İki kolu yukarı kaldır | Favoriye ekler | Lifler altına dönüp yukarı savrulur, küre yükselir, çevresinde altın halka kalır |
-| Çömel | Favoriden çıkarır | Işık yere dökülür, halka düşer |
-| Kolları göğüste çaprazla | Müzik durur | Işık küreye çekilir, küre sönüp taşa döner, lifler cansız sarkar; ses plak gibi yavaşlayarak susar |
-| Kolları yana aç | Müzik yeniden başlar | Küre parlayıp büyür, renkli ışık dalgası bütün mekâna yayılır |
-| Kadrajdan çık | Müzik durur, dönünce sürer | Beden havaya dağılır, dönünce küre yeniden tutuşur |
+| İki elle tut, sıkıştır / çek | Çöker / esner | Ses kısılır / açılır |
+| Tamamen ez | Küçük, sönük taşa döner | Durur |
+| Taşı tutup aç | Işık patlar | Kaldığı yerden başlar |
+| Başının üstüne kaldır | Altın taç yaprakları açılır | Favoriye eklenir |
+| Tutup yere doğru indir | Yapraklar dökülür | Favoriden çıkar |
+| Tek elle yukarıdan aşağı hızla kes | İkiye bölünür, yarılar döner | Bir kademe hızlanır (×0,5 → ×1 → ×2) |
+| Tek elle üstünden yavaşça bastır | Yassılır | Bir kademe yavaşlar |
+| İki yarıyı (ya da yassı küreyi) sıkıştır | Tek küre olur | Normal hız |
+| Yana adım (eller boşken) | Yandaki küre öne gelir | Şarkı değişir |
 
-Müzik çalarken her vuruşta küreden ince bir ışık halkası yayılır.
+Karışmayı önleyen kurallar: tutunca ilk belirgin harekete kilitlenir, yeni komut için önce küre bırakılır, geri dönüşsüz komutlar küre dolarak gerçekleşir. El yaklaşınca küre ele doğru esner, üstünden geçince iz kalır.
 
-- Fujifilm bağlıysa kendiliğinden seçilir; fareyi oynatınca kamera seçimi ve tam ekran çıkar. Tuşlar: F tam ekran, K koyu/açık oda, L şerit/ızgara, D tanı.
+- Kameranın görmediği bacak ve kollar ayakta duran bir bedene göre tamamlanır.
+- Oda boş ve beyazdır; şeritleri ses, vuruş ve hızla dalgalanır.
+- Fujifilm bağlıysa kendiliğinden seçilir. Tuşlar: F tam ekran, K koyu/açık oda, L şerit/ızgara, D tanı.
 - `beden/?ornek=1` kamerasız örneği açar.
-- Motorlar `beden/tutus.js` ve `beden/hareket.js`, testleri `kaynak/testler/` içinde.
+- Motorlar `beden/etkilesim.js` ve `beden/hareket.js`, testleri `kaynak/testler/kure_testleri.mjs`.
 
 ## Çalışma kipleri
 
