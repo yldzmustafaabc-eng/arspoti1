@@ -10,7 +10,7 @@ function kos(ad, adimlar, bekle, fps, bas = {}) {
   for (const [ms, l, q, g = 1] of adimlar) { const n = Math.max(1, Math.round(ms / dt)), l0 = L, q0 = Q;
     for (let k = 1; k <= n; k++) { const u = k / n, y = u * u * (3 - 2 * u), ar = (a, b) => [a[0] + (b[0] - a[0]) * y, a[1] + (b[1] - a[1]) * y]; L = ar(l0, l); Q = ar(q0, q); t += dt;
       m.guncelle({ sol: { x: -L[0] * S + r(), y: L[1] * S + r(), g }, sag: { x: Q[0] * S + r(), y: Q[1] * S + r(), g } }, { x: 0, y: 0 }, S, t, d);
-      const e = m.olay; if (e && e !== 'tuttu' && e !== 'birakti') { o.push(e); if (e === 'dur') d.durdu = true; if (e === 'basla') d.durdu = false; if (e === 'favori') d.fav = true; if (e === 'birak') d.fav = false; if (e === 'birles') d.hiz = 1; if (e === 'kes') d.hiz = Math.min(2, d.hiz * 2); if (e === 'bastir') d.hiz = Math.max(.5, d.hiz / 2); } } }
+      const e = m.olay; if (e && e !== 'tuttu' && e !== 'birakti') { o.push(e); if (e === 'dur') d.durdu = true; if (e === 'basla') d.durdu = false; if (e === 'favori') d.fav = true; if (e === 'birak') d.fav = false; if (e === 'birles') d.hiz = 1; if (e === 'kes') d.hiz = 2; if (e === 'bastir') d.hiz = .5; } } }
   const ok = bekle(o.join(), m, d); hepsi &&= ok; if (!ok) console.log('FAIL', `[${fps}]`, ad, o.join() || '-', 'ses', m.ses.toFixed(2), 'mod', m.mod, m.tutuyor); return ok;
 }
 const es = (s) => (o) => o === s, tut = [[700, TUT, TUT], [500, TUT, TUT]], birak = [[450, ASAGI, ASAGI], [700, ASAGI, ASAGI]], b2 = (x, y) => [[x, y], [x, y]];
@@ -30,6 +30,10 @@ for (const fps of [12, 20, 30]) for (let tekrar = 0; tekrar < 6; tekrar++) {
   k('favoriyken normal bırakma çıkarmaz', [...tut, ...birak], es(''), { fav: true });
   k('kes: sağ el', [[600, ASAGI, [.9, 1.2]], [400, ASAGI, [.05, 1.4]], [200, ASAGI, [.05, 1.4]], [260, ASAGI, [.05, -1]], [500, ASAGI, ASAGI]], es('kes'));
   k('kes: sol el', [[600, [.9, 1.2], ASAGI], [400, [0, 1.4], ASAGI], [200, [0, 1.4], ASAGI], [260, [0, -1], ASAGI], [500, ASAGI, ASAGI]], es('kes'));
+  k('kes: el bir an kaybolur', [[600, ASAGI, [.9, 1.2]], [400, ASAGI, [.05, 1.4]], [200, ASAGI, [.05, 1.4]], [150, ASAGI, [.05, .3], .1], [150, ASAGI, [.05, -1]], [500, ASAGI, ASAGI]], es('kes'));
+  k('kes: yay çizerek', [[600, ASAGI, [.75, 1.0]], [300, ASAGI, [.75, 1.0]], [170, ASAGI, [.3, 0]], [170, ASAGI, [-.3, -.9]], [500, ASAGI, ASAGI]], es('kes'));
+  k('kes: öbür el kucakta', [[600, [.3, -.75], [.9, 1.2]], [400, [.3, -.75], [.05, 1.4]], [260, [.3, -.75], [.05, -1]], [500, ASAGI, ASAGI]], es('kes'));
+  k('art arda üç kesme', [1, 2, 3].flatMap(() => [[600, ASAGI, [.9, 1.2]], [400, ASAGI, [.05, 1.4]], [260, ASAGI, [.05, -1]], [500, ASAGI, ASAGI]]), es('kes,kes,kes'));
   k('bastır', [[600, ASAGI, [.9, 1.2]], [400, ASAGI, [.05, 1.1]], [1500, ASAGI, [.05, -.25]], [400, ASAGI, [1, -.2]], [400, ASAGI, ASAGI]], es('bastir'));
   k('bastırıp devam etmek kesmez', [[600, ASAGI, [.9, 1.2]], [400, ASAGI, [.05, 1.1]], [1900, ASAGI, [.05, -1]], [500, ASAGI, ASAGI]], es('bastir'));
   k('yandan kol indirmek bir şey yapmaz', [[600, ASAGI, [1.1, 1.3]], [400, ASAGI, [1.1, 1.3]], [400, ASAGI, ASAGI], [500, ASAGI, ASAGI]], es(''));

@@ -53,14 +53,16 @@ Bilgisayara bağlı kamera kişiyi görür, beden ince liflerden bir figüre dö
 | Taşı tutup aç | Işık patlar | Kaldığı yerden başlar |
 | Başının üstüne kaldır | Altın taç yaprakları açılır | Favoriye eklenir |
 | Tutup yere doğru indir | Yapraklar dökülür | Favoriden çıkar |
-| Tek elle yukarıdan aşağı hızla kes | İkiye bölünür, yarılar döner | Bir kademe hızlanır (×0,5 → ×1 → ×2) |
-| Tek elle üstünden yavaşça bastır | Yassılır | Bir kademe yavaşlar |
+| Tek elle yukarıdan aşağı hızla kes | İkiye bölünür, yarılar döner | ×2 hızlanır |
+| Tek elle üstünden yavaşça bastır | Yassılır | ×0,5 yavaşlar |
 | İki yarıyı (ya da yassı küreyi) sıkıştır | Tek küre olur | Normal hız |
 | Yana adım (eller boşken) | Yandaki küre öne gelir | Şarkı değişir |
 
 Karışmayı önleyen kurallar: tutunca ilk belirgin harekete kilitlenir, yeni komut için önce küre bırakılır, geri dönüşsüz komutlar küre dolarak gerçekleşir. El yaklaşınca küre ele doğru esner, üstünden geçince iz kalır.
 
-- Kameranın görmediği bacak ve kollar ayakta duran bir bedene göre tamamlanır.
+- Kameranın görmediği bacak ve kollar tamamlanır; bacaklar gövdeyi izleyip adım atar.
+- El görülünce çevresinde ince bir halka belirir; hazır olunca dolar. Anlaşılan her komutta odaya bir dalga yayılır ve komutun kendi kısa sesi duyulur.
+- Hız şarkı değişince normale döner.
 - Oda boş ve beyazdır; şeritleri ses, vuruş ve hızla dalgalanır.
 - Fujifilm bağlıysa kendiliğinden seçilir. Tuşlar: F tam ekran, K koyu/açık oda, L şerit/ızgara, D tanı.
 - `beden/?ornek=1` kamerasız örneği açar.

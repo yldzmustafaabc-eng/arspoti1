@@ -6,18 +6,18 @@ export const AYAR = {
   sesEsik: 0.2, kaldirEsik: 0.42, indirEsik: 0.32,   // kilitlenme eşikleri (× S)
   ez: 0.5, cekBoy: 1.1, dolMs: 420,                  // eller bu kadar yaklaşınca küre ezilir
   kaldirBoy: 1.15, indirBoy: 0.95, acBoy: 0.55, birlesBoy: 0.45,
-  kesMs: 480, basMs: 650,                            // hızlı geçiş keser, yavaş iniş bastırır
+  kesMs: 520, basMs: 700,                            // hızlı geçiş keser, yavaş iniş bastırır
 };
 const sinir = (v, a, b) => Math.max(a, Math.min(b, v));
 
 export class Etkilesim {
   constructor(ses = 0.5, a = {}) {
-    this.a = { ...AYAR, ...a }; this.ses = ses; this.tutuyor = false; this.mod = null; this.olay = null; this.dolma = 0; this.dolTur = ''; this.aralik = 0; this.yakinlik = 0; this.bas = 0; this.tekEl = false;
+    this.a = { ...AYAR, ...a }; this.ses = ses; this.tutuyor = false; this.mod = null; this.olay = null; this.dolma = 0; this.dolTur = ''; this.aralik = 0; this.yakinlik = 0; this.bas = 0; this.tekEl = false; this.hazirEl = [false, false];
     this._aday = null; this._bos = -1e9; this._bosBas = null; this._hazir = true; this._gor = -1e9; this._g = []; this._t = 0; this._ref = null; this._dv = 0; this._yo = null; this._tek = [{}, {}];
   }
   /** eller: {sol,sag:{x,y,g}} | null; C: kürenin yuvası; d: {durdu, hiz, fav} */
   guncelle(eller, C, S, t, d) {
-    const a = this.a, R = a.yaricap * S, dt = Math.min(0.1, Math.max(0.001, (t - this._t) / 1000)); this._t = t; this.olay = null; this.tekEl = false;
+    const a = this.a, R = a.yaricap * S, dt = Math.min(0.1, Math.max(0.001, (t - this._t) / 1000)); this._t = t; this.olay = null; this.tekEl = false; this.hazirEl[0] = this.hazirEl[1] = false; // hazirEl: el kürenin üstünde, kesmeye/bastırmaya hazır
     const gorunen = eller && eller.sol.g > a.gorunur && eller.sag.g > a.gorunur;
     let sol, sag; if (eller) { sol = eller.sol; sag = eller.sag; if (gorunen && sol.x > sag.x) [sol, sag] = [sag, sol]; }
     if (this.tutuyor) { if (gorunen) { this._gor = t; this._tutarken(sol, sag, S, R, t, dt, d); } else if (t - this._gor > a.kayipMs) this._birak(t); return this; }
@@ -68,16 +68,20 @@ export class Etkilesim {
     const a = this.a; let bas = 0; const serbest = t - this._bos > 500 && !d.durdu;
     for (let i = 0; i < 2; i++) {
       const h = e[i], o = e[1 - i], k = this._tek[i];
-      if (h.g < a.gorunur) { this._tek[i] = {}; continue; }
-      const u = (h.x - C.x) / R, v = (h.y - C.y) / R, uzak = o.g < a.gorunur || Math.hypot(o.x - C.x, o.y - C.y) > 1.45 * R;
+      if (h.g < a.gorunur) { if (t - (k.gor ?? -1e9) > 300) this._tek[i] = {}; continue; } // hızlı el bulanıklaşıp bir an kaybolabilir
+      const u = (h.x - C.x) / R, v = (h.y - C.y) / R, uzak = o.g < a.gorunur || o.y < C.y - 0.85 * R || Math.hypot(o.x - C.x, o.y - C.y) > 1.45 * R;
       if (!serbest || !uzak) { this._tek[i] = {}; continue; }
-      if (v > 1.0) { if (Math.abs(u) < 1.15) { k.ust = t; k.bitti = false; } else k.ust = undefined; continue; }
+      const pu = k.u ?? u, pv = k.v ?? v; k.u = u; k.v = v; k.gor = t;
+      if (v > 1.0) { if (Math.abs(u) < 1.5) { k.ust = t; k.bitti = k.orta = false; this.hazirEl[i] = true; } else k.ust = undefined; continue; }
       if (k.ust === undefined) continue;
-      if (Math.abs(u) > 1.05 || t - k.ust > 5000) { this._tek[i] = {}; continue; }
+      if (pv > 0 && v <= 0) k.orta = Math.abs(pu + (u - pu) * pv / (pv - v)) < 0.95; // yayla inse de kürenin içinden geçti mi
+      if (Math.abs(u) > 1.35 || t - k.ust > 5000) { this._tek[i] = {}; continue; }
       const sure = t - k.ust; if (k.bitti) { if (v < -1.4) this._tek[i] = {}; continue; }
-      this.tekEl = true;
-      if (sure < a.kesMs) { if (v < -0.7) { k.bitti = true; this.olay = 'kes'; } }
-      else { if (v < -1.0) { this._tek[i] = {}; continue; } bas = sinir((1.0 - v) / 1.25, 0, 1); if (sure > a.basMs && v < -0.15) { k.bitti = true; this.olay = 'bastir'; } }
+      this.tekEl = this.hazirEl[i] = true;
+      if (v < -0.6 && k.orta && (sure < a.kesMs || (v < -1.0 && sure < 620))) { k.bitti = true; this.olay = 'kes'; continue; }
+      if (sure < a.kesMs) continue;
+      if (v < -1.0) { this._tek[i] = {}; continue; }
+      if (Math.abs(u) < 1.05) { bas = sinir((1.0 - v) / 1.25, 0, 1); if (sure > a.basMs && v < -0.15) { k.bitti = true; this.olay = 'bastir'; } }
     }
     this.bas += (bas - this.bas) * Math.min(1, dt * 12);
   }
