@@ -40,17 +40,18 @@ function kesisir(P) { // iki önkol (dirsek → parmak) birbirini kesiyor mu
   return y(a, b, c) * y(a, b, d) < 0 && y(c, d, a) * y(c, d, b) < 0;
 }
 // Kalp — başlatma: iki el başın üstünde birleşir, dirsekler dışa açık kalır (balerin duruşu). Yalnız ana ekranda dinlenir.
-export const KALP = { tutMs: 1100, kayipMs: 300, yukari: 0.45, yakin: 1.0, dirsek: 0.75 };
+export const KALP = { tutMs: 900, kayipMs: 300, yukari: 0.3, yakin: 1.25, dirsek: 0.7 };
 export class Kalp {
   constructor(a = {}) { this.a = { ...KALP, ...a }; this.sifirla(); }
   sifirla() { this.dolma = 0; this.aday = false; this.olay = false; this._bas = null; this._son = -1e9; this._bitti = false; } // kişi kadraja bu duruşla girse de sayılır
   guncelle(P, S, gor, t) {
     const a = this.a; this.olay = false; const X = (i) => P[i * 2], Y = (i) => P[i * 2 + 1], o = (f, l) => l.reduce((n, i) => n + f(i), 0) / l.length, L = [15, 17, 19], R = [16, 18, 20];
     const lx = o(X, L), ly = o(Y, L), rx = o(X, R), ry = o(Y, R), uc = Math.min(Math.hypot(X(19) - X(20), Y(19) - Y(20)), Math.hypot(lx - rx, ly - ry)), omuz = (Y(11) + Y(12)) / 2;
-    const kalp = Math.min(gor[13], gor[14]) > 0.4 && Math.min(gor[11], gor[12]) > 0.4 && Math.min(ly, ry) > Y(0) + a.yukari * S && uc < a.yakin * S && Math.abs(X(13) - X(14)) > a.dirsek * S && Math.abs(X(13) - X(14)) > Math.abs(lx - rx) + 0.35 * S && Math.min(Y(13), Y(14)) > omuz - 0.05 * S && Math.abs((lx + rx) / 2 - X(0)) < 0.6 * S;
-    if (kalp) { this._son = t; if (!this._bitti) this._bas ??= t; } else if (t - this._son > a.kayipMs) { this._bas = null; this._bitti = false; }
-    this.aday = t - this._son <= a.kayipMs; this.dolma = this._bas === null ? 0 : Math.min(1, (t - this._bas) / a.tutMs);
-    if (this.dolma >= 1) { this.olay = true; this._bas = null; this._bitti = true; }
+    const kalp = Math.min(gor[13], gor[14]) > 0.4 && Math.min(gor[11], gor[12]) > 0.4 && Math.min(ly, ry) > Y(0) + a.yukari * S && uc < a.yakin * S && Math.abs(X(13) - X(14)) > a.dirsek * S && Math.abs(X(13) - X(14)) > Math.abs(lx - rx) + 0.12 * S && Math.min(Y(13), Y(14)) > omuz - 0.05 * S && Math.abs((lx + rx) / 2 - X(0)) < 0.6 * S;
+    // dolum bir karelik aksamada sıfırlanmaz, yavaşça geri iner
+    const dt = Math.min(200, t - (this._t ?? t)); this._t = t; this.olcu = [(Math.min(ly, ry) - Y(0)) / S, uc / S, Math.abs(X(13) - X(14)) / S];
+    if (kalp) { this._son = t; if (!this._bitti) this.dolma = Math.min(1, this.dolma + dt / a.tutMs); } else { this.dolma = Math.max(0, this.dolma - dt / 500); if (t - this._son > a.kayipMs) this._bitti = false; }
+    this.aday = t - this._son <= a.kayipMs; if (this.dolma >= 1) { this.olay = true; this.dolma = 0; this._bitti = true; }
     return this;
   }
 }
@@ -61,8 +62,8 @@ export class Cerceve {
   constructor(a = {}) { this.a = { ...CERCEVE, ...a }; this.sifirla(); }
   sifirla() { this.aday = false; this.olay = false; this.iz = [[], []]; this._son = -1e9; this._bak = 0; }
   guncelle(P, S, gor, t) {
-    const a = this.a; this.olay = false;
-    [[15, 17, 19], [16, 18, 20]].forEach((e, i) => { const L = this.iz[i]; if (gor[e[0]] > 0.3) { const x = (P[e[0] * 2] + P[e[1] * 2] + P[e[2] * 2]) / 3 / S, y = (P[e[0] * 2 + 1] + P[e[1] * 2 + 1] + P[e[2] * 2 + 1]) / 3 / S; L.push([t, x, y]); } while (L.length && t - L[0][0] > a.sure) L.shift(); });
+    const a = this.a, ox = (P[22] + P[24]) / 2, oy = (P[23] + P[25]) / 2; this.olay = false; // yollar omuz ortasına göre tutulur
+    [[15, 17, 19], [16, 18, 20]].forEach((e, i) => { const L = this.iz[i]; if (gor[e[0]] > 0.3) { const x = (P[e[0] * 2] + P[e[1] * 2] + P[e[2] * 2] - 3 * ox) / 3 / S, y = (P[e[0] * 2 + 1] + P[e[1] * 2 + 1] + P[e[2] * 2 + 1] - 3 * oy) / 3 / S; L.push([t, x, y]); } while (L.length && t - L[0][0] > a.sure) L.shift(); });
     if (t - this._bak < 60) return this; this._bak = t; this.aday = false; if (t - this._son < a.bekle) return this;
     for (let sure = a.enAz; sure <= a.sure; sure += 200) {
       for (const k of [[0, 1], [0], [1]]) { const s = this._olc(k, t - sure, k.length); if (s === 4) { this.olay = true; this._son = t; this.aday = false; this.iz = [[], []]; return this; } if (s === 3 && k.length === 2) this.aday = true; }
@@ -74,10 +75,12 @@ export class Cerceve {
     for (const i of k) { const L = this.iz[i]; let o = null, var_ = 0; for (const q of L) { if (q[0] < t0) continue; var_++; if (o) { const d = Math.hypot(q[1] - o[1], q[2] - o[2]), n = Math.min(40, Math.ceil(d / 0.08)); if (d < 0.09) continue; yol += d; for (let j = 1; j <= n; j++) N.push([o[1] + (q[1] - o[1]) * j / n, o[2] + (q[2] - o[2]) * j / n]); } o = q; } if (var_ < 5) return 0; }
     for (const [x, y] of N) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
     const W = x1 - x0, H = y1 - y0; if (W < a.gen[0] || W > a.gen[1] || H < a.yuk[0] || H > a.yuk[1]) return 0;
+    if (y1 < 0.3 || y0 > -0.3) return 0; // çerçeve omuzların üstünden başlar, altına iner
     const cev = 2 * (W + H); if (yol > cev * 1.45) return 0;
     const B = [0, 0, 0, 0].map(() => new Set()), e = a.kenar, bin = (u) => Math.max(0, Math.min(5, u * 6 | 0)); let icte = 0;
     for (const [x, y] of N) { const u = (x - x0) / W, v = (y - y0) / H; let ok = false; if (v > 1 - e) { B[0].add(bin(u)); ok = true; } if (v < e) { B[1].add(bin(u)); ok = true; } if (u < e) { B[2].add(bin(v)); ok = true; } if (u > 1 - e) { B[3].add(bin(v)); ok = true; } if (!ok) icte++; }
     if (icte / N.length > 0.1) return 0;
-    const ust = B[0].size >= 5, yan = B[2].size >= 5 && B[3].size >= 5, alt = B[1].size >= 5; if (ust && yan && alt && yol > cev * 0.8) return 4; return el === 2 && ust && yan ? 3 : 0;
+    const kose = (sx, sy) => { let m = 1; for (const [x, y] of N) { const u = (x - x0) / W, v = (y - y0) / H; m = Math.min(m, Math.max(sx ? 1 - u : u, sy ? 1 - v : v)); } return m < 0.115; }; const ustK = kose(0, 1) && kose(1, 1); if (!ustK) return 0;
+    const ust = B[0].size >= 5, yan = B[2].size >= 5 && B[3].size >= 5, alt = B[1].size >= 5; if (ust && yan && alt && yol > cev * 0.8 && kose(0, 0) && kose(1, 0)) return 4; return el === 2 && ust && yan ? 3 : 0;
   }
 }

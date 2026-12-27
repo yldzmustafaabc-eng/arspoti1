@@ -34,15 +34,15 @@ export class Etkilesim {
     const el = (e, y) => { const dx = (e.x - C.x) * y / R, dy = Math.abs(e.y - C.y) / R; return { dx, dy, tamam: dx > (d.durdu ? 0.2 : a.yakinMin) && dx < a.yakinMax && dy < a.dikeyPay }; }, l = el(sol, -1), r = el(sag, 1);
     const uz = (e) => sinir(1 - Math.hypot(Math.max(0, Math.abs(e.dx) - 1), Math.max(0, e.dy - 0.5)) / 1.4, 0, 1); this.yakinlik = this._hazir ? Math.min(uz(l), uz(r)) : 0;
     const kutuda = l.tamam && r.tamam;
-    if (kutuda) { this._kutu ??= t; this._kutuSon = t; }
+    if (kutuda) { this._kutu ??= t; this._kutuSon = t; if (Math.abs(oy - C.y) < 0.6 * R) this._kutuDar = Math.min(this._kutuDar ?? 9, aralik / S); }
     else if (this._kutu != null) { // durmadan, tek harekette alıp kaldırma da sayılır
-      if (this._hazir && !d.durdu && this._kutuSon - this._kutu >= 80 && t - this._kutuSon < 450 && oy > C.y + 0.72 * S && aralik < 2.6 * S && aralik > 0.85 * S) { this._kutu = null; this.tutuyor = true; this.mod = 'kaldir'; this._aday = null; this._gor = t; this.dolma = 0; this._ref = { d: aralik, y: C.y, ses: this.ses }; this._g = []; this._tepe = 0; this._B = 0; this.bas = 0; this._tek = [{}, {}]; this.olay = 'tuttu'; return; }
-      if (t - this._kutuSon > 450) this._kutu = null;
+      if (this._hazir && !d.durdu && this._kutuSon - this._kutu >= 80 && t - this._kutuSon < 450 && oy > C.y + 0.72 * S && aralik < 2.6 * S && aralik > 0.85 * S && this._kutuDar < 1.75) { this._kutuDar = 9; this._kutu = null; this.tutuyor = true; this.mod = 'kaldir'; this._aday = null; this._gor = t; this.dolma = 0; this._ref = { d: aralik, y: C.y, ses: this.ses }; this._g = []; this._tepe = 0; this._B = 0; this.bas = 0; this._tek = [{}, {}]; this.olay = 'tuttu'; return; }
+      if (t - this._kutuSon > 450) { this._kutu = null; this._kutuDar = 9; }
     }
     this._bosla(t, !kutuda);
-    if (!kutuda || !this._hazir || this._dv > 1.4) { this._aday = null; return; }
-    this._aday ??= t;
-    if (t - this._aday >= a.tutmaMs) { this.tutuyor = true; this.mod = null; this._aday = null; this._gor = t; this.dolma = 0; this._ref = { d: aralik, y: oy, ses: this.ses }; this._g = []; this._tepe = 0; this.bas = 0; this._tek = [{}, {}]; this.olay = 'tuttu'; }
+    // tutma süresi titremede sıfırlanmaz, yavaşça azalır
+    const gec = Math.min(120, this._tt ? t - this._tt : 0); this._tt = t; if (!kutuda || !this._hazir) this._tutMs = 0; else this._tutMs = Math.max(0, (this._tutMs || 0) + (this._dv > 1.4 ? -gec : gec));
+    if (this._tutMs >= a.tutmaMs) { this._tutMs = 0; this.tutuyor = true; this.mod = null; this._aday = null; this._gor = t; this.dolma = 0; this._ref = { d: aralik, y: oy, ses: this.ses }; this._g = []; this._tepe = 0; this.bas = 0; this._tek = [{}, {}]; this.olay = 'tuttu'; }
   }
   _tutarken(sol, sag, S, R, t, dt, d) {
     const a = this.a, ref = this._ref, aralik = Math.hypot(sag.x - sol.x, sag.y - sol.y), oy = (sol.y + sag.y) / 2, A = (aralik - ref.d) / S, B = (oy - ref.y) / S; this._B = B; this.aralik = aralik; this.yakinlik = 1;

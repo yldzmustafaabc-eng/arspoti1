@@ -58,7 +58,7 @@ Bilgisayara bağlı kamera kişiyi görür, beden ince liflerden bir figüre dö
 | İki yarıyı (ya da yassı küreyi) sıkıştır | Tek küre olur | Normal hız |
 | Yana adım (eller boşken) | Yandaki küre öne gelir | Şarkı değişir |
 | Kollarını göğsünde çarpı yapıp yaklaşık 1,3 sn tut | Küre geri çekilir, renk kollara tırmanır | Ana ekrana dönülür, kamera açık bekler |
-| Havada büyük bir çerçeve çiz (eller yukarıda birleşir, yanlara, aşağı, altta birleşir) | Görüntü çerçevesinden taşar | Ekranı kaplar; yeniden çizince küçülür |
+| Deneyim başladıktan sonra havada büyük bir çerçeve çiz (eller yukarıda birleşir, yanlara, aşağı, altta birleşir) | Görüntü çerçevesinden taşar | Ekranı kaplar; yeniden çizince küçülür |
 | Ana ekranda ellerini başının üstünde birleştirip yaklaşık 1 sn tut | Renk kollara tırmanır, panel açılır | Başlar |
 
 Karışmayı önleyen kurallar: tutunca ilk belirgin harekete kilitlenir, yeni komut için önce küre bırakılır, geri dönüşsüz komutlar küre dolarak gerçekleşir. El yaklaşınca küre ele doğru esner, üstünden geçince iz kalır.
@@ -73,7 +73,7 @@ Karışmayı önleyen kurallar: tutunca ilk belirgin harekete kilitlenir, yeni k
 - Yayından önce `python3 kaynak/surum.py` çalıştırılır (dosyalara sürüm yazar).
 - Fujifilm bağlıysa kendiliğinden seçilir. Tuşlar: F tam ekran, K koyu/açık oda, L şerit/ızgara, D tanı.
 - `beden/?ornek=1` kamerasız örneği açar.
-- Motorlar `beden/etkilesim.js` ve `beden/hareket.js`, testleri `kaynak/testler/kure_testleri.mjs`.
+- Motorlar `beden/etkilesim.js` ve `beden/hareket.js`, testleri `kaynak/testler/kure_testleri.mjs` ve bütün hareketleri birbirine karşı sınayan `kaynak/testler/karisma_testleri.mjs`.
 
 ## Çalışma kipleri
 
