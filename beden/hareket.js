@@ -47,7 +47,10 @@ export class Kalp {
   guncelle(P, S, gor, t) {
     const a = this.a; this.olay = false; const X = (i) => P[i * 2], Y = (i) => P[i * 2 + 1], o = (f, l) => l.reduce((n, i) => n + f(i), 0) / l.length, L = [15, 17, 19], R = [16, 18, 20];
     const lx = o(X, L), ly = o(Y, L), rx = o(X, R), ry = o(Y, R), uc = Math.min(Math.hypot(X(19) - X(20), Y(19) - Y(20)), Math.hypot(lx - rx, ly - ry)), omuz = (Y(11) + Y(12)) / 2;
-    const kalp = Math.min(gor[13], gor[14]) > 0.4 && Math.min(gor[11], gor[12]) > 0.4 && Math.min(ly, ry) > Y(0) + a.yukari * S && uc < a.yakin * S && Math.abs(X(13) - X(14)) > a.dirsek * S && Math.abs(X(13) - X(14)) > Math.abs(lx - rx) + 0.12 * S && Math.min(Y(13), Y(14)) > omuz - 0.05 * S && Math.abs((lx + rx) / 2 - X(0)) < 0.6 * S;
+    // yakında duran kişinin elleri kadrajın üstünden çıkar: o zaman ellerin tahmini yeri ve dirsekler yeter (P'de kadrajın üst kenarı 1'dir)
+    const cik = (ly > 0.93 || gor[15] < 0.35) && (ry > 0.93 || gor[16] < 0.35); this.cik = cik; const da = Math.abs(X(13) - X(14)), ea = Math.abs(lx - rx);
+    const omuzlar = Math.min(gor[11], gor[12]) > 0.4 && Math.min(Y(13), Y(14)) > omuz - (cik ? 0 : 0.05) * S && Math.abs((lx + rx) / 2 - X(0)) < (cik ? 0.9 : 0.6) * S && da > a.dirsek * S;
+    const kalp = omuzlar && (cik ? Math.min(ly, ry) > Y(0) && uc < 2.1 * S && da > ea - 0.15 * S : Math.min(gor[13], gor[14]) > 0.3 && Math.min(ly, ry) > Y(0) + a.yukari * S && uc < a.yakin * S && da > ea + 0.12 * S);
     // dolum bir karelik aksamada sıfırlanmaz, yavaşça geri iner
     const dt = Math.min(200, t - (this._t ?? t)); this._t = t; this.olcu = [(Math.min(ly, ry) - Y(0)) / S, uc / S, Math.abs(X(13) - X(14)) / S];
     if (kalp) { this._son = t; if (!this._bitti) this.dolma = Math.min(1, this.dolma + dt / a.tutMs); } else { this.dolma = Math.max(0, this.dolma - dt / 500); if (t - this._son > a.kayipMs) this._bitti = false; }

@@ -1,9 +1,9 @@
 // Küre — kamera görüntüsündeki bedeni ışık parçacıklarına çevirir; ortadaki küre iki elle sıkıştırılıp çekilir.
 import * as THREE from 'three';
-import { Etkilesim, AYAR } from './etkilesim.js?v=2612271935';
-import { Hareket, Carpi, Kalp, Cerceve } from './hareket.js?v=2612271935';
-import { Cizim, durum } from './cizim.js?v=2612271935';
-import { Nesneler } from './nesneler.js?v=2612271935';
+import { Etkilesim, AYAR } from './etkilesim.js?v=2612271943';
+import { Hareket, Carpi, Kalp, Cerceve } from './hareket.js?v=2612271943';
+import { Cizim, durum } from './cizim.js?v=2612271943';
+import { Nesneler } from './nesneler.js?v=2612271943';
 
 const MP = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@1.5.0';
 const MODEL = 'https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_full/float16/1/pose_landmarker_full.task';
@@ -817,7 +817,7 @@ function kisiBak(lm, t) {
   for (let i = 0; i < 33; i++) { kP[i * 2] += ((0.5 - lm[i].x) * 2 * e - kP[i * 2]) * q; kP[i * 2 + 1] += ((0.5 - lm[i].y) * 2 - kP[i * 2 + 1]) * q; kG[i] = lm[i].visibility ?? 1; }
   const s = Math.max(0.06, Math.hypot(kP[22] - kP[24], kP[23] - kP[25]), Math.hypot((kP[22] + kP[24] - kP[46] - kP[48]) / 2, (kP[23] + kP[25] - kP[47] - kP[49]) / 2) * 0.68);
   if (!basliyor) { kalp.guncelle(kP, s, kG, t); if (kalp.olay) { basla(); return false; } }
-  const yukari = Math.min(kP[31], kP[33]) > (kP[23] + kP[25]) / 2 && Math.min(kG[13], kG[14]) > 0.4; if (yukari) kisiUst = t;
+  const yukari = Math.min(kP[31], kP[33]) > (kP[23] + kP[25]) / 2 && Math.min(kG[11], kG[12]) > 0.4; if (yukari) kisiUst = t;
   const once = evSen; evSen = t - kisiUst < 900; if (evSen !== once) { bedenT = -1e9; lifRuzgar.set(0, 1.0); } return evSen;
 }
 let takipci = null, sonVideoT = -1, kare = 0, elKare = 0, kareT0 = performance.now(), hz = 0, hata = '', delege = '';
@@ -832,7 +832,7 @@ function sonucGeldi(lm, m, w, h) {
 // takip işçisi: görüntü boyutu değişirse (kamera değişti, çevrildi) ya da çökerse kendini yeniden kurar
 let isciBoy = '', kurT = -1e9;
 async function isciKur() {
-  const w = new Worker('./takip.js?v=2612271935');
+  const w = new Worker('./takip.js?v=2612271943');
   await new Promise((ok, no) => { w.onmessage = (e) => e.data.tur === 'hazir' ? ok() : no(new Error(e.data.mesaj)); w.onerror = (e) => no(new Error(e.message || 'işçi')); w.postMessage({ tur: 'kur', mp: MP, op: secenek }); setTimeout(() => no(new Error('zaman aşımı')), 25000); });
   w.onmessage = (e) => { if (w !== isci) return; const d = e.data; mesgul = false; kare++; if (d.mesaj) { hata = 'takip: ' + d.mesaj; isciYenile(); return; } hata = hata.startsWith('takip') ? '' : hata; if (d.lm) sonucGeldi(d.lm, d.m, d.w, d.h); };
   return w;
@@ -851,7 +851,7 @@ async function takipciYukle() {
 // nesneler: ayrı bir işçi, seyrek çalışır; duran nesneler hatırlanır
 const MPN = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14'; let nIsci = null, nHazir = false, nMesgul = false, nT = -1e9, nesneAcik = true, nMs = 0, nLm = null, nTam = -1e9;
 function nesneIsciKur() {
-  if (nIsci) return; nIsci = new Worker('./nesne.js?v=2612271935'); nIsci.onerror = () => { nHazir = false; };
+  if (nIsci) return; nIsci = new Worker('./nesne.js?v=2612271943'); nIsci.onerror = () => { nHazir = false; };
   nIsci.onmessage = (e) => { const d = e.data; if (d.tur === 'hazir') { nHazir = true; return; } if (d.tur === 'hata') { console.warn('nesne tanıma açılamadı:', d.mesaj); return; } nMesgul = false; nT = performance.now(); nMs = d.ms || 0; if (d.liste && nesneAcik && akis) nesneler.isle(d.liste, d.w, d.h, nLm, en, ayakVar, nT); };
   nIsci.postMessage({ tur: 'kur', mp: MPN });
 }
@@ -1057,7 +1057,7 @@ function dongu() {
   if (t - kareT0 > 1000) {
     yavasT = fps < 40 && !document.hidden ? yavasT + 1 : 0; if (yavasT > 4 && kalite > 1) { kalite = Math.max(1, renderer.getPixelRatio() - 0.25); yavasT = 0; boyutla(); } // zorlanırsa çözünürlüğü kıs
     hz = kare * 1000 / (t - kareT0);
-    if ($('tani').classList.contains('acik')) $('tani').textContent = `çizim    ${fps.toFixed(0)} kare/sn\ntakip    ${hz.toFixed(0)} kare/sn (${delege || 'yükleniyor'})\nkamera   ${akis ? akis.getVideoTracks()[0].label + ' ' + video.videoWidth + '×' + video.videoHeight + (cevir ? ' çevrik ' + cevir + '°' : '') : ornek ? 'örnek beden' : 'kapalı'}\nbeden    ${bedenVar ? 'var' : 'yok'}  (${elKare}/${kare})\nküre     ${tutus.tutuyor ? 'tutuluyor' : 'boşta'}\nses      %${Math.round(tutus.ses * 100)}\nmüzik    ${durdu ? 'durdu' : 'çalıyor'}\nşarkı    ${aktif + 1}${favori.has(aktif) ? ' (favori)' : ''}\nhız      ×${oynHiz}  elde: ${tutus.mod || '-'}  dolma ${tutus.dolma.toFixed(2)}\nnesne    ${nHazir ? nesneler.liste.map((n) => n.ad + (n.bag ? '*' : '')).join(', ') || '-' : 'yükleniyor'} (${Math.round(nMs)} ms)\nbaşlatma ${kalp.olcu ? 'el yüksekliği ' + kalp.olcu[0].toFixed(2) + ' (0.30+)  eller arası ' + kalp.olcu[1].toFixed(2) + ' (1.25-)  dirsekler ' + kalp.olcu[2].toFixed(2) + ' (0.70+)' : '-'}\nayak     ${kadrajA ? 'kadrajda' : 'KADRAJDA DEĞİL, tamamlanıyor'}`;
+    if ($('tani').classList.contains('acik')) $('tani').textContent = `çizim    ${fps.toFixed(0)} kare/sn\ntakip    ${hz.toFixed(0)} kare/sn (${delege || 'yükleniyor'})\nkamera   ${akis ? akis.getVideoTracks()[0].label + ' ' + video.videoWidth + '×' + video.videoHeight + (cevir ? ' çevrik ' + cevir + '°' : '') : ornek ? 'örnek beden' : 'kapalı'}\nbeden    ${bedenVar ? 'var' : 'yok'}  (${elKare}/${kare})\nküre     ${tutus.tutuyor ? 'tutuluyor' : 'boşta'}\nses      %${Math.round(tutus.ses * 100)}\nmüzik    ${durdu ? 'durdu' : 'çalıyor'}\nşarkı    ${aktif + 1}${favori.has(aktif) ? ' (favori)' : ''}\nhız      ×${oynHiz}  elde: ${tutus.mod || '-'}  dolma ${tutus.dolma.toFixed(2)}\nnesne    ${nHazir ? nesneler.liste.map((n) => n.ad + (n.bag ? '*' : '')).join(', ') || '-' : 'yükleniyor'} (${Math.round(nMs)} ms)\nbaşlatma ${kalp.cik ? '[eller kadraj dışı] ' : ''}${kalp.olcu ? 'el yüksekliği ' + kalp.olcu[0].toFixed(2) + ' (0.30+)  eller arası ' + kalp.olcu[1].toFixed(2) + ' (1.25-)  dirsekler ' + kalp.olcu[2].toFixed(2) + ' (0.70+)' : '-'}\nayak     ${kadrajA ? 'kadrajda' : 'KADRAJDA DEĞİL, tamamlanıyor'}`;
     kareT0 = t; kare = elKare = 0;
   }
 }
