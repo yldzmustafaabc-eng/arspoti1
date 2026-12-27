@@ -44,6 +44,8 @@
   #serit [aria-pressed="true"] { color: var(--murekkep); } #serit [aria-pressed="true"] svg { opacity: 1; }
   #yon { position: absolute; right: var(--k); bottom: var(--k); width: var(--s); display: flex; align-items: flex-end; gap: var(--y2); --kontur: #e8e4e8; }
   #yon svg { height: calc(var(--a) * 8); flex: none; margin-left: calc(var(--a) * -1); } #yon p { margin: 0; font-size: var(--y2); line-height: 1.3; font-weight: 700; text-wrap: balance; }
+  #yon #kadraj { font-size: var(--y1); font-weight: 500; color: var(--gri); } #yon #kadraj:not(:empty) { margin-top: calc(var(--a) * .35); }
+  #onizleme { display: none; position: fixed; left: calc(var(--m) + 16px); bottom: calc(var(--m) + 16px); border-radius: 10px; z-index: 20; } #tani.acik + #onizleme { display: block; }
   #hata { position: absolute; right: var(--k); bottom: calc(var(--k) + var(--a) * 10); width: var(--s); z-index: 9; } #hata:not(:empty) { background: var(--kagit); color: var(--hata); font-weight: 600; padding: var(--a) var(--y2); border-radius: var(--a); }
   body.oynuyor.serit #giris { opacity: 1; visibility: visible; } body.oynuyor.serit #giris > :not(#serit) { display: none; } /* J: hareketler oynarken de köşede */
 @media (max-aspect-ratio: 1/1) { :root { --y1: max(13px, 1.5vh); --y4: calc(var(--y1) * 3.375); } #giris { --s: calc(100vw - 2 * var(--k)); } #kartlar { left: calc(var(--k) + 30vw); right: auto; width: 34vw; top: auto; bottom: calc(var(--k) + var(--a) * 25); } #yon { bottom: calc(var(--k) + var(--a) * 14.5); } #ipucu { display: none; } #ust { width: auto; } }
@@ -52,7 +54,7 @@
   #cubuk { position: fixed; right: calc(var(--m) + 16px); bottom: calc(var(--m) + 16px); display: none; gap: 8px; align-items: center; opacity: 0; transition: opacity .3s; }
   body.oynuyor #cubuk { display: flex; } body.fare #cubuk, #cubuk:focus-within { opacity: 1; }
   #cubuk select, #cubuk button { font-size: 15px; font-weight: 600; color: var(--murekkep); background: var(--kagit); border: 0; border-radius: 4px; min-height: 44px; padding: 0 16px; cursor: pointer; max-width: 260px; }
-  #tani { position: fixed; left: 16px; top: 16px; display: none; white-space: pre; color: #fff; font: 13px/1.5 ui-monospace, Consolas, monospace; background: rgba(10,13,20,.85); padding: 12px 14px; border-radius: 4px; }
+  #tani { position: fixed; z-index: 20; left: 16px; top: 16px; display: none; white-space: pre; color: #fff; font: 13px/1.5 ui-monospace, Consolas, monospace; background: rgba(10,13,20,.85); padding: 12px 14px; border-radius: 4px; }
   #tani.acik { display: block; }
 </style>
 <script type="importmap">
@@ -76,7 +78,7 @@
     <li><button data-cizim="cerceve" aria-pressed="false">Tam ekran</button></li>
     <li><button data-cizim="carpi" aria-pressed="false">Çıkış</button></li>
   </ul>
-  <div id="yon"><p id="yonYazi" aria-live="polite">Hazırlanıyor</p></div>
+  <div id="yon"><div><p id="yonYazi" aria-live="polite">Hazırlanıyor</p><p id="kadraj"></p></div></div>
   <div id="hata" role="alert"></div>
 </main>
 <div id="cubuk">
@@ -84,6 +86,7 @@
   <button id="tamEkran">Tam ekran</button>
 </div>
 <div id="tani"></div>
-<script type="module" src="./app.js?v=2612261959"></script>
+<canvas id="onizleme" width="10" height="10"></canvas>
+<script type="module" src="./app.js?v=2612271921"></script>
 </body>
 </html>
