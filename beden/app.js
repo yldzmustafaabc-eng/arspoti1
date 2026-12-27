@@ -1,9 +1,9 @@
 // Küre — kamera görüntüsündeki bedeni ışık parçacıklarına çevirir; ortadaki küre iki elle sıkıştırılıp çekilir.
 import * as THREE from 'three';
-import { Etkilesim, AYAR } from './etkilesim.js?v=2612271921';
-import { Hareket, Carpi, Kalp, Cerceve } from './hareket.js?v=2612271921';
-import { Cizim, durum } from './cizim.js?v=2612271921';
-import { Nesneler } from './nesneler.js?v=2612271921';
+import { Etkilesim, AYAR } from './etkilesim.js?v=2612271924';
+import { Hareket, Carpi, Kalp, Cerceve } from './hareket.js?v=2612271924';
+import { Cizim, durum } from './cizim.js?v=2612271924';
+import { Nesneler } from './nesneler.js?v=2612271924';
 
 const MP = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@1.5.0';
 const MODEL = 'https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_full/float16/1/pose_landmarker_full.task';
@@ -830,12 +830,21 @@ function sonucGeldi(lm, m, w, h) {
   const a = Math.min(lm[27].visibility ?? 1, lm[28].visibility ?? 1) > 0.4 && Math.max(lm[27].y, lm[28].y) < 1; kadrajSay = a === kadrajA ? 0 : kadrajSay + 1; if (kadrajSay > 8) { kadrajA = a; kadrajSay = 0; }
   if (document.body.classList.contains('oynuyor') || kisiBak(lm, t)) { en = kareEn(); isle(lm, m, w, h, t); }
 }
+// takip işçisi: görüntü boyutu değişirse (kamera değişti, çevrildi) ya da çökerse kendini yeniden kurar
+let isciBoy = '', kurT = -1e9;
+async function isciKur() {
+  const w = new Worker('./takip.js?v=2612271924');
+  await new Promise((ok, no) => { w.onmessage = (e) => e.data.tur === 'hazir' ? ok() : no(new Error(e.data.mesaj)); w.onerror = (e) => no(new Error(e.message || 'işçi')); w.postMessage({ tur: 'kur', mp: MP, op: secenek }); setTimeout(() => no(new Error('zaman aşımı')), 25000); });
+  w.onmessage = (e) => { if (w !== isci) return; const d = e.data; mesgul = false; kare++; if (d.mesaj) { hata = 'takip: ' + d.mesaj; isciYenile(); return; } hata = hata.startsWith('takip') ? '' : hata; if (d.lm) sonucGeldi(d.lm, d.m, d.w, d.h); };
+  return w;
+}
+async function isciYenile() {
+  if (performance.now() - kurT < 1500) { mesgul = true; setTimeout(() => { mesgul = false; isciYenile(); }, 1600); return; }
+  kurT = performance.now(); mesgul = true; const eski = isci; try { const w = await isciKur(); isci = w; eski && eski.terminate(); isciBoy = ''; } catch (e) { hata = 'takip: ' + e.message; } mesgul = false;
+}
 async function takipciYukle() {
   try {
-    const w = new Worker('./takip.js?v=2612271921');
-    await new Promise((ok, no) => { w.onmessage = (e) => e.data.tur === 'hazir' ? ok() : no(new Error(e.data.mesaj)); w.onerror = (e) => no(new Error(e.message || 'işçi')); w.postMessage({ tur: 'kur', mp: MP, op: secenek }); setTimeout(() => no(new Error('zaman aşımı')), 25000); });
-    w.onmessage = (e) => { const d = e.data; mesgul = false; kare++; if (d.mesaj) hata = 'takip: ' + d.mesaj; if (d.lm) sonucGeldi(d.lm, d.m, d.w, d.h); };
-    isci = w; takipci = true; delege = 'ayrı'; return;
+    isci = await isciKur(); takipci = true; delege = 'ayrı'; return;
   } catch (e) { console.warn('ayrı takip açılamadı, ana akışta sürüyor:', e.message); }
   const { FilesetResolver, PoseLandmarker } = await import(MP + '/vision_bundle.mjs');
   takipci = await PoseLandmarker.createFromOptions(await FilesetResolver.forVisionTasks(MP + '/wasm'), secenek); delege = 'ana';
@@ -843,7 +852,7 @@ async function takipciYukle() {
 // nesneler: ayrı bir işçi, seyrek çalışır; duran nesneler hatırlanır
 const MPN = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14'; let nIsci = null, nHazir = false, nMesgul = false, nT = -1e9, nesneAcik = true, nMs = 0, nLm = null, nTam = -1e9;
 function nesneIsciKur() {
-  if (nIsci) return; nIsci = new Worker('./nesne.js?v=2612271921'); nIsci.onerror = () => { nHazir = false; };
+  if (nIsci) return; nIsci = new Worker('./nesne.js?v=2612271924'); nIsci.onerror = () => { nHazir = false; };
   nIsci.onmessage = (e) => { const d = e.data; if (d.tur === 'hazir') { nHazir = true; return; } if (d.tur === 'hata') { console.warn('nesne tanıma açılamadı:', d.mesaj); return; } nMesgul = false; nT = performance.now(); nMs = d.ms || 0; if (d.liste && nesneAcik && akis) nesneler.isle(d.liste, d.w, d.h, nLm, en, ayakVar, nT); };
   nIsci.postMessage({ tur: 'kur', mp: MPN });
 }
@@ -859,7 +868,8 @@ function tespit(t) {
   if (!takipci || mesgul || video.readyState < 2 || video.currentTime === sonVideoT) return;
   sonVideoT = video.currentTime; const kOran = kareEn();
   const h = 432, w = Math.round(h * kOran); if (kucuk.width !== w) { kucuk.width = w; kucuk.height = h; }
-  if (isci) { mesgul = true; kareAl(w, h).then((b) => isci.postMessage({ tur: 'kare', kare: b, t }, [b])).catch(() => { mesgul = false; }); return; }
+  if (isci && isciBoy && isciBoy !== w + 'x' + h) { isciYenile(); return; }
+  isciBoy = w + 'x' + h; if (isci) { mesgul = true; kareAl(w, h).then((b) => isci.postMessage({ tur: 'kare', kare: b, t }, [b])).catch(() => { mesgul = false; }); return; }
   kareAl(w, h).then((b) => { kx.drawImage(b, 0, 0); b.close(); anaTespit(performance.now()); }).catch(() => {});
 }
 function anaTespit(t) {
