@@ -69,6 +69,8 @@ Karışmayı önleyen kurallar: tutunca ilk belirgin harekete kilitlenir, yeni k
 - Kameranın gördüğü eller bedenden ayrı renktedir; komut ilerledikçe renk koldan yukarı tırmanır. Anlaşılan her komutta oda kısa süre şarkının rengine boyanır ve komutun kendi sesi duyulur. Ekranda halka ve çember yoktur.
 - Hız şarkı değişince normale döner.
 - Oda köşesiz, tek beyaz yüzeydir. Şeritler yalnız kişinin çevresinde belirir, uzaklaştıkça silinir; ses açıldıkça alan genişler, vuruş ve hızla dalgalanır.
+- Kameranın bütün görüş alanı istenir, kırpılmaz. R tuşu dik takılan kamerayı çevirir. D, kameranın gördüğünü ve bulunan noktaları gösterir. Kamera değişince ya da kopunca takip kendini yeniden kurar.
+- Yayından önce `python3 kaynak/surum.py` çalıştırılır (dosyalara sürüm yazar).
 - Fujifilm bağlıysa kendiliğinden seçilir. Tuşlar: F tam ekran, K koyu/açık oda, L şerit/ızgara, D tanı.
 - `beden/?ornek=1` kamerasız örneği açar.
 - Motorlar `beden/etkilesim.js` ve `beden/hareket.js`, testleri `kaynak/testler/kure_testleri.mjs`.
